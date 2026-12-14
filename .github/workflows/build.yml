@@ -22,8 +22,23 @@ jobs:
       - name: Build
         run: gradle build --no-daemon --stacktrace
 
+      - name: Show what was built
+        if: always()
+        run: |
+          echo "--- build/libs"; ls -la build/libs || true
+          echo "--- all jars under build"; find build -name '*.jar' | head -50 || true
+
       - name: Upload the mod jar
         uses: actions/upload-artifact@v4
         with:
           name: iobelytraflight-mod
           path: build/libs/*.jar
+          if-no-files-found: error
+
+      - name: Upload every jar (fallback)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: all-build-jars
+          path: build/**/*.jar
+          if-no-files-found: warn
