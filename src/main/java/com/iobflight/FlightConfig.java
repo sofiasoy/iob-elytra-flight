@@ -1,0 +1,84 @@
+package com.iobflight;
+
+import net.minecraftforge.common.ForgeConfigSpec;
+
+import java.util.List;
+
+/** Tunables. Edit config/iobelytraflight.toml (generated on first launch). */
+public class FlightConfig {
+    public static final ForgeConfigSpec SPEC;
+    private static final ForgeConfigSpec.DoubleValue FLAP_ACCEL, MAX_SPEED, BRAKE, ASCEND, DESCEND, STRAFE, HP_PER_LEVEL, DMG_PER_LEVEL, ALPHA_HP, ALPHA_DMG, XP_MULT;
+    private static final ForgeConfigSpec.BooleanValue HOVER, GLIDE_POSE, ALPHA_AURA;
+    private static final ForgeConfigSpec.IntValue LAND_DELAY, MAX_LEVEL;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXCLUDED;
+
+    static {
+        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
+        b.push("flight");
+        FLAP_ACCEL = b.comment("Forward thrust per tick while holding W (blocks/tick^2). Low = dragons take effort to get moving.")
+                .defineInRange("flapAcceleration", 0.035, 0.0, 1.0);
+        MAX_SPEED = b.comment("Hard speed cap in blocks/tick (20 = 1 block/tick is 20 blocks/sec). Dives can reach this.")
+                .defineInRange("maxSpeed", 2.6, 0.2, 10.0);
+        BRAKE = b.comment("Air brake strength while holding S (fraction of speed lost per tick).")
+                .defineInRange("brake", 0.07, 0.0, 0.5);
+        ASCEND = b.comment("Extra upward push per tick while holding the ascend (jump) key. No stamina.")
+                .defineInRange("ascendPower", 0.05, 0.0, 1.0);
+        DESCEND = b.comment("Extra downward push per tick while holding Isle of Berk's descend key.")
+                .defineInRange("descendPower", 0.06, 0.0, 1.0);
+        STRAFE = b.comment("Sideways push per tick from A/D.")
+                .defineInRange("strafePower", 0.02, 0.0, 0.5);
+        HOVER = b.comment("If true, a dragon that is nearly stationary and has no input hovers instead of dropping.")
+                .define("hoverWhenIdle", true);
+        GLIDE_POSE = b.comment("Show the wings-spread glide pose when coasting (flap only while thrusting/climbing).")
+                .define("glidePose", true);
+        LAND_DELAY = b.comment("Ticks the dragon must be continuously on the ground before flight ends and it lands.")
+                .defineInRange("landingDelayTicks", 5, 1, 40);
+        EXCLUDED = b.comment("Isle of Berk dragons that keep the ORIGINAL flight (entity ids without the namespace).",
+                        "Default: gronckle (boulder class). Ground-only dragons are never affected anyway.")
+                .defineList("excludedDragons", List.of("gronckle"), o -> o instanceof String);
+        b.pop();
+        b.push("levels");
+        MAX_LEVEL = b.comment("Level at which a dragon ascends to its Alpha form.")
+                .defineInRange("alphaLevel", 30, 2, 200);
+        XP_MULT = b.comment("Multiplier on all dragon XP (kills and flight).")
+                .defineInRange("xpMultiplier", 1.0, 0.0, 1000.0);
+        HP_PER_LEVEL = b.comment("Max health gained per level, as a fraction of base health (0.02 = +2%).")
+                .defineInRange("healthPerLevel", 0.02, 0.0, 1.0);
+        DMG_PER_LEVEL = b.comment("Damage dealt gained per level, as a fraction (0.02 = +2%).")
+                .defineInRange("damagePerLevel", 0.02, 0.0, 1.0);
+        ALPHA_HP = b.comment("Extra max health fraction for Alpha form (0.5 = +50%).")
+                .defineInRange("alphaHealthBonus", 0.5, 0.0, 10.0);
+        ALPHA_DMG = b.comment("Extra damage fraction for Alpha form (0.5 = +50%).")
+                .defineInRange("alphaDamageBonus", 0.5, 0.0, 10.0);
+        ALPHA_AURA = b.comment("Soul-fire aura particles around Alpha dragons.")
+                .define("alphaAura", true);
+        b.pop();
+        SPEC = b.build();
+    }
+
+    private static double d(ForgeConfigSpec.DoubleValue v, double fallback) {
+        try { return v.get(); } catch (IllegalStateException e) { return fallback; }
+    }
+
+    public static double flapAccel()  { return d(FLAP_ACCEL, 0.035); }
+    public static double maxSpeed()   { return d(MAX_SPEED, 2.6); }
+    public static double brake()      { return d(BRAKE, 0.07); }
+    public static double ascend()     { return d(ASCEND, 0.05); }
+    public static double descend()    { return d(DESCEND, 0.06); }
+    public static double strafe()     { return d(STRAFE, 0.02); }
+    public static boolean glidePose() { try { return GLIDE_POSE.get(); } catch (IllegalStateException e) { return true; } }
+    public static boolean hover()     { try { return HOVER.get(); } catch (IllegalStateException e) { return true; } }
+    public static int landDelay()     { try { return LAND_DELAY.get(); } catch (IllegalStateException e) { return 5; } }
+
+    public static int alphaLevel()      { try { return MAX_LEVEL.get(); } catch (IllegalStateException e) { return 30; } }
+    public static double xpMult()       { return d(XP_MULT, 1.0); }
+    public static double hpPerLevel()   { return d(HP_PER_LEVEL, 0.02); }
+    public static double dmgPerLevel()  { return d(DMG_PER_LEVEL, 0.02); }
+    public static double alphaHp()      { return d(ALPHA_HP, 0.5); }
+    public static double alphaDmg()     { return d(ALPHA_DMG, 0.5); }
+    public static boolean alphaAura()   { try { return ALPHA_AURA.get(); } catch (IllegalStateException e) { return true; } }
+
+    public static boolean isExcluded(String entityId) {
+        try { return EXCLUDED.get().contains(entityId); } catch (IllegalStateException e) { return "gronckle".equals(entityId); }
+    }
+}

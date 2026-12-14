@@ -1,0 +1,176 @@
+package com.iobflight.mixin;
+
+import com.iobflight.DragonDuck;
+import com.iobflight.FlightConfig;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.registries.ForgeRegistries;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * Patches Isle of Berk's ADragonBaseFlyingRideable (1.18.2, v1.2.0).
+ *
+ * 1) travel(Vec3) [SRG m_7023_]: while a dragon is flying with its owner on board, replace IoB's flight
+ *    velocity code with elytra-style momentum physics. No stamina: jump = ascend, IoB's down key = descend.
+ * 2) setIsFlying(boolean): IoB drops flight ~6 ticks after you release jump. Veto that while airborne so the
+ *    dragon keeps gliding until it has actually been on the ground for a few ticks.
+ *
+ * All targets use remap=false because the IoB jar is already in SRG names at runtime.
+ */
+@Mixin(targets = "com.GACMD.isleofberk.entity.base.dragon.ADragonBaseFlyingRideable")
+public abstract class DragonFlightMixin extends TamableAnimal implements DragonDuck {
+
+    @Shadow(remap = false) public abstract boolean isFlying();
+    @Shadow(remap = false) public abstract boolean isGoingUp();
+    @Shadow(remap = false) public abstract boolean isGoingDown();
+    @Shadow(remap = false) public abstract void setRotationState(int state);
+
+    private int iobflight$groundTicks;
+
+    protected DragonFlightMixin(EntityType<? extends TamableAnimal> type, Level level) {
+        super(type, level);
+    }
+
+    /** Species left on IoB's original flight (config: excludedDragons, default gronckle). */
+    private boolean iobflight$excluded() {
+        ResourceLocation key = ForgeRegistries.ENTITIES.getKey(this.getType());
+        return key != null && FlightConfig.isExcluded(key.getPath());
+    }
+
+    // ------------------------------------------------------------------ flight physics
+    @Inject(method = "m_7023_", at = @At("HEAD"), cancellable = true, remap = false)
+    private void iobflight$travel(Vec3 input, CallbackInfo ci) {
+        if (!this.isAlive() || !this.isVehicle() || !this.isFlying() || this.isInWater() || this.iobflight$excluded()) return;
+        Entity controller = this.getControllingPassenger();
+        if (!(controller instanceof Player rider) || !this.isOwnedBy(rider)) return;
+        // Only the rider's own client simulates movement; the server just receives the position.
+        // Let IoB's original code handle every other copy of the dragon.
+        if (!this.isControlledByLocalInstance()) return;
+
+        final float yaw = rider.getYRot();
+        final float pitch = rider.getXRot();
+
+        // --- rotation: follow the rider's look direction ---
+        this.setYRot(yaw);
+        this.yBodyRot = yaw;
+        this.yHeadRot = yaw;
+
+        // banking animation, same thresholds as IoB
+        float dYaw = this.yRotO - this.getYRot();
+        int bank = 0;
+        if (Math.abs(dYaw) > 6.0F) {
+            bank = dYaw > 4.0F ? 2 : dYaw > 0.0F ? 1 : dYaw < -4.0F ? -2 : -1;
+        }
+        this.setRotationState(bank);
+
+        // --- inputs ---
+        final float fwd = rider.zza;     // W = +, S = -
+        final float strafe = rider.xxa;  // A = +, D = -
+        final boolean up = this.isGoingUp();
+        final boolean down = this.isGoingDown();
+
+        // --- pose: IoB picks the wing animation from the dragon's own pitch (nose-down degrees):
+        //     < 8 = flap, 8..33 = wings-spread glide, >= 33 = dive. Steer that value so the dragon flaps while
+        //     you thrust or climb, and holds the spread-wing glide pose when you coast, like an elytra glide.
+        float target;
+        if (!FlightConfig.glidePose()) {
+            target = Mth.clamp(pitch, -90.0F, 90.0F) * 0.5F;
+        } else if (fwd > 0.0F || up || pitch < -6.0F) {
+            target = Mth.clamp(pitch * 0.5F, -45.0F, 7.0F);                       // flap band
+        } else if (pitch >= 60.0F) {
+            target = 33.5F + (pitch - 60.0F) * 0.3F;                              // dive band
+        } else {
+            target = 8.0F + Mth.clamp(pitch, 0.0F, 60.0F) * 0.4F;                 // glide band (8..32)
+        }
+        this.setXRot(Mth.lerp(0.3F, this.getXRot(), target));
+        this.setRot(this.getYRot(), this.getXRot());
+
+        // --- look vector (same formula as vanilla view vector) ---
+        final float rad = (float) (Math.PI / 180.0);
+        float yawR = -yaw * rad;
+        float pitchR = pitch * rad;
+        float cy = Mth.cos(yawR), sy = Mth.sin(yawR), cp = Mth.cos(pitchR), sp = Mth.sin(pitchR);
+        Vec3 look = new Vec3(sy * cp, -sp, cy * cp);
+
+        Vec3 v = this.getDeltaMovement();
+        double lookHor = Math.sqrt(look.x * look.x + look.z * look.z);
+        double velHor = Math.sqrt(v.x * v.x + v.z * v.z);
+
+        // --- hover when idle and slow, otherwise normal gravity ---
+        boolean idle = FlightConfig.hover() && fwd == 0.0F && !up && !down;
+        double speed = v.length();
+        double gravity = 0.08D * (idle ? Mth.clamp(speed / 0.3D, 0.0D, 1.0D) : 1.0D);
+
+        // --- vanilla elytra physics ---
+        float lift = cp * cp;
+        v = v.add(0.0D, gravity * (-1.0D + lift * 0.75D), 0.0D);
+        if (v.y < 0.0D && lookHor > 0.0D) {
+            double d = v.y * -0.1D * lift;
+            v = v.add(look.x * d / lookHor, d, look.z * d / lookHor);
+        }
+        if (pitch < 0.0F && lookHor > 0.0D) {
+            double d = velHor * (-sp) * 0.04D;
+            v = v.add(-look.x * d / lookHor, d * 3.2D, -look.z * d / lookHor);
+        }
+        if (lookHor > 0.0D) {
+            v = v.add((look.x / lookHor * velHor - v.x) * 0.1D, 0.0D, (look.z / lookHor * velHor - v.z) * 0.1D);
+        }
+        v = v.multiply(0.99D, 0.98D, 0.99D);
+
+        // --- dragon controls on top of elytra physics ---
+        double max = FlightConfig.maxSpeed();
+        if (fwd > 0.0F && v.dot(look) < max) {
+            v = v.add(look.scale(FlightConfig.flapAccel() * fwd));       // flap: slow build-up from a standstill
+        } else if (fwd < 0.0F) {
+            v = v.scale(1.0D - FlightConfig.brake());                    // air brake
+        }
+        if (strafe != 0.0F) {
+            v = v.add(Mth.cos(yaw * rad) * strafe * FlightConfig.strafe(), 0.0D,
+                      Mth.sin(yaw * rad) * strafe * FlightConfig.strafe());
+        }
+        if (up && !down && v.y < 0.5D) v = v.add(0.0D, FlightConfig.ascend(), 0.0D);      // ascend any time
+        if (down && !up && v.y > -0.8D) v = v.add(0.0D, -FlightConfig.descend(), 0.0D);  // descend any time
+        if (idle && speed < 0.3D) v = v.scale(0.92D);                                      // settle into a hover
+
+        double s = v.length();
+        if (s > max) v = v.scale(max / s);
+
+        this.setDeltaMovement(v);
+        this.move(MoverType.SELF, v);
+        this.calculateEntityAnimation(this, true);
+        ci.cancel();
+    }
+
+    // ------------------------------------------------------------------ keep gliding until touchdown
+    @Inject(method = "setIsFlying", at = @At("HEAD"), cancellable = true, remap = false)
+    private void iobflight$keepAirborne(boolean flying, CallbackInfo ci) {
+        if (flying) {
+            this.iobflight$groundTicks = 0;
+            return;
+        }
+        if (!this.isFlying() || this.iobflight$excluded()) return;
+        Entity controller = this.getControllingPassenger();
+        if (!(controller instanceof Player rider) || !this.isOwnedBy(rider)) return;
+        if (this.isInWaterOrBubble() || this.isDragonIncapacitated()) return;
+
+        if (this.isOnGround()) {
+            // allow landing only after several consecutive grounded ticks, so a short tap of jump still takes off
+            if (++this.iobflight$groundTicks >= FlightConfig.landDelay()) return;
+        } else {
+            this.iobflight$groundTicks = 0;
+        }
+        ci.cancel();
+    }
+}

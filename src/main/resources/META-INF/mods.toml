@@ -1,0 +1,30 @@
+modLoader="javafml"
+loaderVersion="[39,)"
+license="MIT"
+
+[[mods]]
+modId="iobelytraflight"
+version="1.0.0"
+displayName="Isle of Berk: Elytra Flight"
+description='''Replaces Isle of Berk's hold-to-flap ridden flight with elytra-style momentum flight. No stamina, ascend/descend any time, glide until you touch down.'''
+
+[[dependencies.iobelytraflight]]
+modId="isleofberk"
+mandatory=true
+versionRange="[1.2.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.iobelytraflight]]
+modId="forge"
+mandatory=true
+versionRange="[39,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.iobelytraflight]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.18.1,1.19)"
+ordering="NONE"
+side="BOTH"
