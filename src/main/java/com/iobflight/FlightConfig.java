@@ -7,18 +7,22 @@ import java.util.List;
 /** Tunables. Edit config/iobelytraflight.toml (generated on first launch). */
 public class FlightConfig {
     public static final ForgeConfigSpec SPEC;
-    private static final ForgeConfigSpec.DoubleValue FLAP_ACCEL, MAX_SPEED, BRAKE, ASCEND, DESCEND, STRAFE, HP_PER_LEVEL, DMG_PER_LEVEL, ALPHA_HP, ALPHA_DMG, XP_MULT;
-    private static final ForgeConfigSpec.BooleanValue HOVER, GLIDE_POSE, ALPHA_AURA;
+    private static final ForgeConfigSpec.DoubleValue THRUST_MULT, CRUISE_MULT, MAX_MULT, BRAKE, ASCEND, DESCEND, STRAFE, HP_PER_LEVEL, DMG_PER_LEVEL, ALPHA_HP, ALPHA_DMG, XP_MULT;
+    private static final ForgeConfigSpec.BooleanValue HOVER, GLIDE_POSE, ALPHA_AURA, AUTO_CRUISE, WATER_FX, WIND_LINES;
     private static final ForgeConfigSpec.IntValue LAND_DELAY, MAX_LEVEL;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXCLUDED;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
         b.push("flight");
-        FLAP_ACCEL = b.comment("Forward thrust per tick while holding W (blocks/tick^2). Low = dragons take effort to get moving.")
-                .defineInRange("flapAcceleration", 0.035, 0.0, 1.0);
-        MAX_SPEED = b.comment("Hard speed cap in blocks/tick (20 = 1 block/tick is 20 blocks/sec). Dives can reach this.")
-                .defineInRange("maxSpeed", 2.6, 0.2, 10.0);
+        THRUST_MULT = b.comment("Forward thrust while holding W, as a multiple of the dragon's own speed (1.0 = comparable to Isle of Berk's original).")
+                .defineInRange("thrustMultiplier", 1.0, 0.0, 10.0);
+        CRUISE_MULT = b.comment("Thrust stops adding speed past this cruise speed (1.0 = the dragon's original top speed). Dives can exceed it.")
+                .defineInRange("cruiseMultiplier", 1.0, 0.1, 10.0);
+        MAX_MULT = b.comment("Hard speed cap as a multiple of cruise speed (room for dive speed).")
+                .defineInRange("diveSpeedCap", 1.5, 1.0, 10.0);
+        AUTO_CRUISE = b.comment("If true, the dragon thrusts forward by itself like Isle of Berk's original (S still brakes). If false, hold W.")
+                .define("autoCruise", false);
         BRAKE = b.comment("Air brake strength while holding S (fraction of speed lost per tick).")
                 .defineInRange("brake", 0.07, 0.0, 0.5);
         ASCEND = b.comment("Extra upward push per tick while holding the ascend (jump) key. No stamina.")
@@ -36,6 +40,12 @@ public class FlightConfig {
         EXCLUDED = b.comment("Isle of Berk dragons that keep the ORIGINAL flight (entity ids without the namespace).",
                         "Default: gronckle (boulder class). Ground-only dragons are never affected anyway.")
                 .defineList("excludedDragons", List.of("gronckle"), o -> o instanceof String);
+        b.pop();
+        b.push("effects");
+        WATER_FX = b.comment("Ripples, wake lines and spray on the water when flying low.")
+                .define("waterEffects", true);
+        WIND_LINES = b.comment("White streaks trailing from the wingtips at high speed.")
+                .define("windLines", true);
         b.pop();
         b.push("levels");
         MAX_LEVEL = b.comment("Level at which a dragon ascends to its Alpha form.")
@@ -60,8 +70,12 @@ public class FlightConfig {
         try { return v.get(); } catch (IllegalStateException e) { return fallback; }
     }
 
-    public static double flapAccel()  { return d(FLAP_ACCEL, 0.035); }
-    public static double maxSpeed()   { return d(MAX_SPEED, 2.6); }
+    public static double thrustMult() { return d(THRUST_MULT, 1.0); }
+    public static double cruiseMult() { return d(CRUISE_MULT, 1.0); }
+    public static double diveCap()    { return d(MAX_MULT, 1.5); }
+    public static boolean autoCruise(){ try { return AUTO_CRUISE.get(); } catch (IllegalStateException e) { return false; } }
+    public static boolean waterEffects(){ try { return WATER_FX.get(); } catch (IllegalStateException e) { return true; } }
+    public static boolean windLines() { try { return WIND_LINES.get(); } catch (IllegalStateException e) { return true; } }
     public static double brake()      { return d(BRAKE, 0.07); }
     public static double ascend()     { return d(ASCEND, 0.05); }
     public static double descend()    { return d(DESCEND, 0.06); }

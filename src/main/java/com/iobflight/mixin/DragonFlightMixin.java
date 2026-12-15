@@ -9,6 +9,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -80,6 +82,8 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
         final float strafe = rider.xxa;  // A = +, D = -
         final boolean up = this.isGoingUp();
         final boolean down = this.isGoingDown();
+        // W thrusts (or always, if autoCruise); S brakes
+        final float thrust = (FlightConfig.autoCruise() && fwd >= 0.0F) ? 1.0F : fwd;
 
         // --- pose: IoB picks the wing animation from the dragon's own pitch (nose-down degrees):
         //     < 8 = flap, 8..33 = wings-spread glide, >= 33 = dive. Steer that value so the dragon flaps while
@@ -87,7 +91,7 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
         float target;
         if (!FlightConfig.glidePose()) {
             target = Mth.clamp(pitch, -90.0F, 90.0F) * 0.5F;
-        } else if (fwd > 0.0F || up || pitch < -6.0F) {
+        } else if (thrust > 0.0F || up || pitch < -6.0F) {
             target = Mth.clamp(pitch * 0.5F, -45.0F, 7.0F);                       // flap band
         } else if (pitch >= 60.0F) {
             target = 33.5F + (pitch - 60.0F) * 0.3F;                              // dive band
@@ -109,7 +113,7 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
         double velHor = Math.sqrt(v.x * v.x + v.z * v.z);
 
         // --- hover when idle and slow, otherwise normal gravity ---
-        boolean idle = FlightConfig.hover() && fwd == 0.0F && !up && !down;
+        boolean idle = FlightConfig.hover() && thrust == 0.0F && !up && !down;
         double speed = v.length();
         double gravity = 0.08D * (idle ? Mth.clamp(speed / 0.3D, 0.0D, 1.0D) : 1.0D);
 
@@ -130,11 +134,16 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
         v = v.multiply(0.99D, 0.98D, 0.99D);
 
         // --- dragon controls on top of elytra physics ---
-        double max = FlightConfig.maxSpeed();
-        if (fwd > 0.0F && v.dot(look) < max) {
-            v = v.add(look.scale(FlightConfig.flapAccel() * fwd));       // flap: slow build-up from a standstill
-        } else if (fwd < 0.0F) {
-            v = v.scale(1.0D - FlightConfig.brake());                    // air brake
+        // Speeds scale with this dragon's own FLYING_SPEED attribute, like Isle of Berk's original
+        // (its original cruise speed works out to roughly 10 x flying speed).
+        AttributeInstance fa = this.getAttribute(Attributes.FLYING_SPEED);
+        double flySpeed = fa != null ? fa.getValue() : 0.2D;
+        double cruise = flySpeed * 10.0D * FlightConfig.cruiseMult();
+        double max = cruise * FlightConfig.diveCap();
+        if (thrust > 0.0F && v.dot(look) < cruise) {
+            v = v.add(look.scale(flySpeed * 0.6D * FlightConfig.thrustMult() * thrust));   // flap thrust
+        } else if (thrust < 0.0F) {
+            v = v.scale(1.0D - FlightConfig.brake());                                     // air brake
         }
         if (strafe != 0.0F) {
             v = v.add(Mth.cos(yaw * rad) * strafe * FlightConfig.strafe(), 0.0D,
