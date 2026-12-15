@@ -20,7 +20,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.EntityMountEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -83,15 +82,17 @@ public class DragonLevels {
         if (hp == null) return;
         hp.removeModifier(HP_ID);
         int lvl = level(d);
-        double amount = FlightConfig.hpPerLevel() * (lvl - 1) + (isAlpha(d) ? FlightConfig.alphaHp() : 0.0);
-        if (amount > 0.0) {
+        double amount = FlightConfig.hpPerLevel() * (lvl - 1) + (isAlpha(d) ? FlightConfig.alphaHp() : 0.0)
+                + (DragonGenes.factor(d, "vit") - 1.0);
+        if (amount != 0.0) {
             hp.addPermanentModifier(new AttributeModifier(HP_ID, "iobelytraflight level", amount,
                     AttributeModifier.Operation.MULTIPLY_BASE));
         }
     }
 
     public static double damageMultiplier(Entity d) {
-        return 1.0 + FlightConfig.dmgPerLevel() * (level(d) - 1) + (isAlpha(d) ? FlightConfig.alphaDmg() : 0.0);
+        return (1.0 + FlightConfig.dmgPerLevel() * (level(d) - 1) + (isAlpha(d) ? FlightConfig.alphaDmg() : 0.0))
+                * DragonGenes.factor(d, "fire");
     }
 
     // ------------------------------------------------------------------ xp
@@ -171,6 +172,9 @@ public class DragonLevels {
     @SubscribeEvent
     public static void onHurt(LivingHurtEvent e) {
         if (e.getEntityLiving().level.isClientSide) return;
+        if (isDragon(e.getEntityLiving())) {                       // resilience gene: damage taken
+            e.setAmount((float) (e.getAmount() / DragonGenes.factor(e.getEntityLiving(), "res")));
+        }
         TamableAnimal d = responsibleDragon(e.getSource());
         if (d == null || e.getEntityLiving() == d.getOwner()) return;
         e.setAmount((float) (e.getAmount() * damageMultiplier(d)));
@@ -187,17 +191,11 @@ public class DragonLevels {
     }
 
     @SubscribeEvent
-    public static void onJoin(EntityJoinWorldEvent e) {
-        if (e.getWorld().isClientSide) return;
-        if (e.getEntity() instanceof TamableAnimal t && isIoB(t)) applyStats(t);
-    }
-
-    @SubscribeEvent
     public static void onMount(EntityMountEvent e) {
         if (e.getWorldObj().isClientSide || !e.isMounting()) return;
         if (e.getEntityMounting() instanceof Player p && isDragon(e.getEntityBeingMounted())) {
             TamableAnimal d = (TamableAnimal) e.getEntityBeingMounted();
-            p.displayClientMessage(new TextComponent(status(d)).withStyle(ChatFormatting.GOLD), true);
+            p.displayClientMessage(new TextComponent(status(d) + "   |   " + DragonGenes.describe(d)).withStyle(ChatFormatting.GOLD), true);
         }
     }
 
@@ -233,8 +231,37 @@ public class DragonLevels {
     // ------------------------------------------------------------------ /iobflight setlevel <n>  (for testing)
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent e) {
-        e.getDispatcher().register(Commands.literal("iobflight")
-                .requires(src -> src.hasPermission(2))
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> root =
+                Commands.literal("iobflight").requires(src -> src.hasPermission(2));
+        root.then(Commands.literal("stats").executes(ctx -> {
+            Player p = ctx.getSource().getPlayerOrException();
+            Entity v = p.getVehicle();
+            if (!isDragon(v)) {
+                ctx.getSource().sendFailure(new TextComponent("Ride one of your tamed Isle of Berk dragons first."));
+                return 0;
+            }
+            ctx.getSource().sendSuccess(new TextComponent(status((TamableAnimal) v) + "\n"
+                    + DragonGenes.describeDetailed(v)), false);
+            return 1;
+        }));
+        for (String gene : DragonGenes.NAMES) {
+            root.then(Commands.literal("setgene").then(Commands.literal(gene)
+                    .then(Commands.argument("value", IntegerArgumentType.integer(1, DragonGenes.MAX)).executes(ctx -> {
+                        Player p = ctx.getSource().getPlayerOrException();
+                        Entity v = p.getVehicle();
+                        if (!isDragon(v)) {
+                            ctx.getSource().sendFailure(new TextComponent("Ride one of your tamed Isle of Berk dragons first."));
+                            return 0;
+                        }
+                        CompoundTag g = DragonGenes.has(v) ? DragonGenes.get(v) : DragonGenes.roll();
+                        g.putInt(gene, IntegerArgumentType.getInteger(ctx, "value"));
+                        v.getPersistentData().put(DragonGenes.KEY, g);
+                        applyStats((TamableAnimal) v);
+                        ctx.getSource().sendSuccess(new TextComponent(DragonGenes.describe(v)), false);
+                        return 1;
+                    }))));
+        }
+        e.getDispatcher().register(root
                 .then(Commands.literal("setlevel")
                         .then(Commands.argument("level", IntegerArgumentType.integer(1, 200))
                                 .executes(ctx -> {

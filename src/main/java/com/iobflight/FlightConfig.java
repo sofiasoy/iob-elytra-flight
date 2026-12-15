@@ -9,7 +9,8 @@ public class FlightConfig {
     public static final ForgeConfigSpec SPEC;
     private static final ForgeConfigSpec.DoubleValue THRUST_MULT, CRUISE_MULT, MAX_MULT, BRAKE, ASCEND, DESCEND, STRAFE, HP_PER_LEVEL, DMG_PER_LEVEL, ALPHA_HP, ALPHA_DMG, XP_MULT;
     private static final ForgeConfigSpec.BooleanValue HOVER, GLIDE_POSE, ALPHA_AURA, AUTO_CRUISE, WATER_FX, WIND_LINES;
-    private static final ForgeConfigSpec.IntValue LAND_DELAY, MAX_LEVEL;
+    private static final ForgeConfigSpec.IntValue LAND_DELAY, MAX_LEVEL, WILD_MIN, WILD_MAX;
+    private static final ForgeConfigSpec.DoubleValue STAT_STRENGTH;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXCLUDED;
 
     static {
@@ -63,6 +64,14 @@ public class FlightConfig {
         ALPHA_AURA = b.comment("Soul-fire aura particles around Alpha dragons.")
                 .define("alphaAura", true);
         b.pop();
+        b.push("genes");
+        STAT_STRENGTH = b.comment("Effect of each gene point (stat 7 is neutral). 0.04 = +/-4% per point.")
+                .defineInRange("statStrength", 0.04, 0.0, 0.2);
+        WILD_MIN = b.comment("Lowest starting gene for wild / spawned dragons (1-20).")
+                .defineInRange("wildGeneMin", 4, 1, 20);
+        WILD_MAX = b.comment("Highest starting gene for wild / spawned dragons (1-20).")
+                .defineInRange("wildGeneMax", 10, 1, 20);
+        b.pop();
         SPEC = b.build();
     }
 
@@ -95,4 +104,8 @@ public class FlightConfig {
     public static boolean isExcluded(String entityId) {
         try { return EXCLUDED.get().contains(entityId); } catch (IllegalStateException e) { return "gronckle".equals(entityId); }
     }
+
+    public static double statStrength() { return d(STAT_STRENGTH, 0.04); }
+    public static int wildMin()         { try { return WILD_MIN.get(); } catch (IllegalStateException e) { return 4; } }
+    public static int wildMax()         { try { return WILD_MAX.get(); } catch (IllegalStateException e) { return 10; } }
 }

@@ -1,6 +1,7 @@
 package com.iobflight.mixin;
 
 import com.iobflight.DragonDuck;
+import com.iobflight.DragonGenes;
 import com.iobflight.FlightConfig;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -137,7 +138,7 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
         // Speeds scale with this dragon's own FLYING_SPEED attribute, like Isle of Berk's original
         // (its original cruise speed works out to roughly 10 x flying speed).
         AttributeInstance fa = this.getAttribute(Attributes.FLYING_SPEED);
-        double flySpeed = fa != null ? fa.getValue() : 0.2D;
+        double flySpeed = (fa != null ? fa.getValue() : 0.2D) * DragonGenes.factor(this, "speed");
         double cruise = flySpeed * 10.0D * FlightConfig.cruiseMult();
         double max = cruise * FlightConfig.diveCap();
         if (thrust > 0.0F && v.dot(look) < cruise) {
