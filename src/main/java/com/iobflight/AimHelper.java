@@ -75,4 +75,25 @@ public class AimHelper {
         d = d.normalize();
         return d.dot(dir) < 0.2D ? dir : d;              // never fire backwards or sharply sideways
     }
+
+    private static final java.util.Map<String, java.lang.reflect.Method> METHODS = new java.util.HashMap<>();
+
+    /** Calls dragon.name(Vec3, Vec3) reflectively (the target types are not on our compile classpath). */
+    public static void invoke(Object dragon, String name, Vec3 a, Vec3 b) {
+        try {
+            String key = dragon.getClass().getName() + "#" + name;
+            java.lang.reflect.Method m = METHODS.get(key);
+            if (m == null) {
+                for (Class<?> c = dragon.getClass(); c != null && m == null; c = c.getSuperclass()) {
+                    try { m = c.getDeclaredMethod(name, Vec3.class, Vec3.class); } catch (NoSuchMethodException ignored) { }
+                }
+                if (m == null) return;
+                m.setAccessible(true);
+                METHODS.put(key, m);
+            }
+            m.invoke(dragon, a, b);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
 }
