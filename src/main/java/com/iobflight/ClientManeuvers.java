@@ -1,0 +1,48 @@
+package com.iobflight;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.settings.KeyConflictContext;
+import net.minecraftforge.client.ClientRegistry;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+
+public class ClientManeuvers {
+    static final KeyMapping ROLL = new KeyMapping("key.iobelytraflight.roll", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_Z), "key.categories.iobelytraflight");
+    static final KeyMapping LOOP = new KeyMapping("key.iobelytraflight.loop", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_V), "key.categories.iobelytraflight");
+    static final KeyMapping TUMBLE = new KeyMapping("key.iobelytraflight.tumble", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_B), "key.categories.iobelytraflight");
+
+    @Mod.EventBusSubscriber(modid = "iobelytraflight", bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    public static class ModBus {
+        @SubscribeEvent
+        public static void setup(FMLClientSetupEvent e) {
+            ClientRegistry.registerKeyBinding(ROLL);
+            ClientRegistry.registerKeyBinding(LOOP);
+            ClientRegistry.registerKeyBinding(TUMBLE);
+        }
+    }
+
+    @Mod.EventBusSubscriber(modid = "iobelytraflight", value = Dist.CLIENT)
+    public static class ForgeBus {
+        @SubscribeEvent
+        public static void tick(TickEvent.ClientTickEvent e) {
+            if (e.phase != TickEvent.Phase.END) return;
+            boolean r = ROLL.consumeClick(), l = LOOP.consumeClick(), t = TUMBLE.consumeClick();
+            if (!(r || l || t) || !FlightConfig.aeroEnabled()) return;
+            LocalPlayer p = Minecraft.getInstance().player;
+            if (p == null || !(p.getVehicle() instanceof ManeuverDuck d)) return;
+            int dir = p.input.leftImpulse > 0 ? -1 : 1;   // A = roll left, otherwise right
+            if (r) d.iobflight$startManeuver(1, dir);
+            else if (l) d.iobflight$startManeuver(2, dir);
+            else d.iobflight$startManeuver(3, dir);
+        }
+    }
+}

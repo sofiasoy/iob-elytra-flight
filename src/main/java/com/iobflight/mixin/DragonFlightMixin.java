@@ -3,6 +3,7 @@ package com.iobflight.mixin;
 import com.iobflight.DragonDuck;
 import com.iobflight.DragonGenes;
 import com.iobflight.FlightConfig;
+import com.iobflight.ManeuverDuck;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -33,7 +34,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * All targets use remap=false because the IoB jar is already in SRG names at runtime.
  */
 @Mixin(targets = "com.GACMD.isleofberk.entity.base.dragon.ADragonBaseFlyingRideable")
-public abstract class DragonFlightMixin extends TamableAnimal implements DragonDuck {
+public abstract class DragonFlightMixin extends TamableAnimal implements DragonDuck, ManeuverDuck {
 
     @Shadow(remap = false) public abstract boolean isFlying();
     @Shadow(remap = false) public abstract boolean isGoingUp();
@@ -41,6 +42,11 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
     @Shadow(remap = false) public abstract void setRotationState(int state);
 
     private int iobflight$groundTicks;
+    // aerobatics (rider's client only): 0 none, 1 barrel roll, 2 loop, 3 tumble turn
+    private int iobflight$man, iobflight$manTick, iobflight$manDir, iobflight$manCool;
+    private double iobflight$manSpeed;
+    private Vec3 iobflight$manV0 = Vec3.ZERO, iobflight$manH = Vec3.ZERO;
+    private boolean iobflight$manFlipped;
 
     protected DragonFlightMixin(EntityType<? extends TamableAnimal> type, Level level) {
         super(type, level);
@@ -69,6 +75,13 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
         this.setYRot(yaw);
         this.yBodyRot = yaw;
         this.yHeadRot = yaw;
+
+        if (this.iobflight$manCool > 0) this.iobflight$manCool--;
+        if (this.iobflight$man != 0) {
+            this.iobflight$stepManeuver(rider);
+            ci.cancel();
+            return;
+        }
 
         // banking animation, same thresholds as IoB
         float dYaw = this.yRotO - this.getYRot();
@@ -182,5 +195,85 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
             this.iobflight$groundTicks = 0;
         }
         ci.cancel();
+    }
+
+    // ------------------------------------------------------------------ aerobatics
+    @Override
+    public boolean iobflight$startManeuver(int kind, int dir) {
+        if (!FlightConfig.aeroEnabled() || this.iobflight$man != 0 || this.iobflight$manCool > 0) return false;
+        if (!this.isFlying() || this.isInWater() || this.iobflight$excluded() || this.isOnGround()) return false;
+        Vec3 v = this.getDeltaMovement();
+        double sp = Math.max(v.length(), 0.6D);
+        Vec3 dirV = v.length() > 0.1D ? v.normalize() : this.getLookAngle();
+        Vec3 h = new Vec3(dirV.x, 0.0D, dirV.z);
+        if (h.lengthSqr() < 1.0E-4D) {
+            double yr = Math.toRadians(this.getYRot());
+            h = new Vec3(-Math.sin(yr), 0.0D, Math.cos(yr));
+        }
+        this.iobflight$manH = h.normalize();
+        this.iobflight$manV0 = dirV.scale(sp);
+        this.iobflight$manSpeed = sp;
+        this.iobflight$man = kind;
+        this.iobflight$manDir = dir >= 0 ? 1 : -1;
+        this.iobflight$manTick = 0;
+        this.iobflight$manFlipped = false;
+        return true;
+    }
+
+    @Override public boolean iobflight$isManeuvering() { return this.iobflight$man != 0; }
+
+    @Override
+    public float iobflight$rollDeg(float pt) {
+        float t = this.iobflight$manTick + pt;
+        if (this.iobflight$man == 1) return this.iobflight$manDir * 360.0F * Math.min(1.0F, t / 16.0F);
+        if (this.iobflight$man == 3 && this.iobflight$manTick >= 18)
+            return 180.0F + 180.0F * Math.min(1.0F, (t - 18.0F) / 12.0F);
+        return 0.0F;
+    }
+
+    @Override
+    public float iobflight$loopDeg(float pt) {
+        float t = this.iobflight$manTick + pt;
+        if (this.iobflight$man == 2) return 360.0F * Math.min(1.0F, t / 30.0F);
+        if (this.iobflight$man == 3 && this.iobflight$manTick < 18) return 180.0F * Math.min(1.0F, t / 18.0F);
+        return 0.0F;
+    }
+
+    private void iobflight$stepManeuver(Player rider) {
+        final int kind = this.iobflight$man;
+        final int t = this.iobflight$manTick;
+        final double s = this.iobflight$manSpeed;
+        final Vec3 h = this.iobflight$manH;
+        Vec3 v;
+        int total = kind == 1 ? 16 : 30;
+        if (kind == 1) {
+            v = this.iobflight$manV0;
+        } else if (kind == 2 || t < 18) {
+            double phi = (kind == 2 ? 2.0D * Math.PI * (t + 1) / 30.0D : Math.PI * (t + 1) / 18.0D);
+            v = h.scale(Math.cos(phi) * s).add(0.0D, Math.sin(phi) * s, 0.0D);
+        } else {
+            if (!this.iobflight$manFlipped) {
+                // top of the half loop: now flying the opposite way. Turn the rider's view around with it.
+                this.iobflight$manFlipped = true;
+                float ny = rider.getYRot() + 180.0F;
+                rider.setYRot(ny);
+                rider.yRotO = ny;
+                this.setYRot(ny);
+                this.yRotO = ny;
+                this.yBodyRot = ny;
+                this.yHeadRot = ny;
+            }
+            v = h.scale(-s);
+        }
+        this.setXRot(Mth.lerp(0.3F, this.getXRot(), 10.0F));
+        this.setDeltaMovement(v);
+        this.move(MoverType.SELF, v);
+        this.calculateEntityAnimation(this, true);
+        this.iobflight$manTick++;
+        if (this.iobflight$manTick >= total || this.horizontalCollision || (t > 3 && this.isOnGround())) {
+            this.iobflight$man = 0;
+            this.iobflight$manCool = FlightConfig.maneuverCooldown();
+            this.setDeltaMovement(kind == 3 && this.iobflight$manFlipped ? h.scale(-s) : (kind == 1 ? this.iobflight$manV0 : h.scale(s)));
+        }
     }
 }

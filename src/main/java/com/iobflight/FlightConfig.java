@@ -8,7 +8,9 @@ import java.util.List;
 public class FlightConfig {
     public static final ForgeConfigSpec SPEC;
     private static final ForgeConfigSpec.DoubleValue THRUST_MULT, CRUISE_MULT, MAX_MULT, BRAKE, ASCEND, DESCEND, STRAFE, HP_PER_LEVEL, DMG_PER_LEVEL, ALPHA_HP, ALPHA_DMG, XP_MULT;
-    private static final ForgeConfigSpec.BooleanValue HOVER, GLIDE_POSE, ALPHA_AURA, AUTO_CRUISE, WATER_FX, WIND_LINES;
+    private static final ForgeConfigSpec.DoubleValue AIM_ASSIST, AIM_RANGE;
+    private static final ForgeConfigSpec.BooleanValue AIM_ON, HOVER, GLIDE_POSE, ALPHA_AURA, AUTO_CRUISE, WATER_FX, WIND_LINES, AERO_ON, LOOP_FLIP;
+    private static final ForgeConfigSpec.IntValue COOLDOWN;
     private static final ForgeConfigSpec.IntValue LAND_DELAY, MAX_LEVEL, WILD_MIN, WILD_MAX;
     private static final ForgeConfigSpec.DoubleValue STAT_STRENGTH;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXCLUDED;
@@ -42,6 +44,13 @@ public class FlightConfig {
                         "Default: gronckle (boulder class). Ground-only dragons are never affected anyway.")
                 .defineList("excludedDragons", List.of("gronckle"), o -> o instanceof String);
         b.pop();
+        b.push("aerobatics");
+        AERO_ON = b.comment("Barrel roll / loop / tumble turn keys (Z / V / B by default, rebind in Controls).")
+                .define("enabled", true);
+        COOLDOWN = b.comment("Ticks between manoeuvres.").defineInRange("cooldownTicks", 20, 0, 400);
+        LOOP_FLIP = b.comment("Set true if the dragon visually loops the wrong way (nose-down while flying up).")
+                .define("invertLoopVisual", false);
+        b.pop();
         b.push("effects");
         WATER_FX = b.comment("Ripples, wake lines and spray on the water when flying low.")
                 .define("waterEffects", true);
@@ -63,6 +72,14 @@ public class FlightConfig {
                 .defineInRange("alphaDamageBonus", 0.5, 0.0, 10.0);
         ALPHA_AURA = b.comment("Soul-fire aura particles around Alpha dragons.")
                 .define("alphaAura", true);
+        b.pop();
+        b.push("aiming");
+        AIM_ON = b.comment("Aim bolts and breath at the exact point under your crosshair instead of straight along the camera direction.")
+                .define("crosshairAiming", true);
+        AIM_ASSIST = b.comment("Aim assist cone in degrees: if nothing is under the crosshair, shots snap to the nearest hostile inside this cone. 0 = off.")
+                .defineInRange("aimAssistDegrees", 5.0, 0.0, 30.0);
+        AIM_RANGE = b.comment("How far the crosshair is traced (blocks).")
+                .defineInRange("aimRange", 128.0, 16.0, 512.0);
         b.pop();
         b.push("genes");
         STAT_STRENGTH = b.comment("Effect of each gene point (stat 7 is neutral). 0.04 = +/-4% per point.")
@@ -108,4 +125,12 @@ public class FlightConfig {
     public static double statStrength() { return d(STAT_STRENGTH, 0.04); }
     public static int wildMin()         { try { return WILD_MIN.get(); } catch (IllegalStateException e) { return 4; } }
     public static int wildMax()         { try { return WILD_MAX.get(); } catch (IllegalStateException e) { return 10; } }
+
+    public static boolean aimEnabled()  { try { return AIM_ON.get(); } catch (IllegalStateException e) { return true; } }
+    public static double aimAssist()    { return d(AIM_ASSIST, 5.0); }
+    public static double aimRange()     { return d(AIM_RANGE, 128.0); }
+
+    public static boolean aeroEnabled() { try { return AERO_ON.get(); } catch (IllegalStateException e) { return true; } }
+    public static int maneuverCooldown(){ try { return COOLDOWN.get(); } catch (IllegalStateException e) { return 20; } }
+    public static boolean loopFlip()    { try { return LOOP_FLIP.get(); } catch (IllegalStateException e) { return false; } }
 }
