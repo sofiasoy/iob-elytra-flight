@@ -40,8 +40,8 @@ public abstract class DragonRecolorMixin {
         try {
             int variant = (int) dragon.getClass().getMethod("getDragonVariant").invoke(dragon);
             int max = (int) dragon.getClass().getMethod("getMaxAmountOfVariants").invoke(dragon);
-            int k = variant - (max - DragonVariantCountMixin.EXTRA);
-            if (variant == 101 || k < 0 || k >= DragonVariantCountMixin.EXTRA) return;
+            int k = variant - (max - com.iobflight.VariantInfo.EXTRA);
+            if (variant == 101 || k < 0 || k >= com.iobflight.VariantInfo.EXTRA) return;
             ResourceLocation base = cir.getReturnValue();
             String path = base.getPath();
             if (!path.startsWith("textures/dragons/") || !path.endsWith(".png")) return;

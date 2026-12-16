@@ -21,10 +21,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
         "com.GACMD.isleofberk.entity.dragons.gronckle.Gronckle"
 })
 public abstract class DragonVariantCountMixin {
-    public static final int EXTRA = 4;
 
     @Inject(method = "getMaxAmountOfVariants", at = @At("RETURN"), cancellable = true, remap = false, require = 0)
     private void iobflight$moreVariants(CallbackInfoReturnable<Integer> cir) {
-        cir.setReturnValue(cir.getReturnValueI() + EXTRA);
+        cir.setReturnValue(cir.getReturnValueI() + com.iobflight.VariantInfo.EXTRA);
     }
 }
