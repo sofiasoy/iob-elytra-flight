@@ -235,6 +235,7 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
     public float iobflight$loopDeg(float pt) {
         float t = this.iobflight$manTick + pt;
         if (this.iobflight$man == 2) return 360.0F * Math.min(1.0F, t / 30.0F);
+        if (this.iobflight$man == 4) return -360.0F * Math.min(1.0F, t / 30.0F);
         if (this.iobflight$man == 3 && this.iobflight$manTick < 18) return 180.0F * Math.min(1.0F, t / 18.0F);
         return 0.0F;
     }
@@ -246,11 +247,12 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
         final Vec3 h = this.iobflight$manH;
         Vec3 v;
         int total = kind == 1 ? 16 : 30;
+        final boolean back = kind == 4;
         if (kind == 1) {
             v = this.iobflight$manV0;
-        } else if (kind == 2 || t < 18) {
-            double phi = (kind == 2 ? 2.0D * Math.PI * (t + 1) / 30.0D : Math.PI * (t + 1) / 18.0D);
-            v = h.scale(Math.cos(phi) * s).add(0.0D, Math.sin(phi) * s, 0.0D);
+        } else if (kind == 2 || kind == 4 || t < 18) {
+            double phi = (kind == 2 || kind == 4 ? 2.0D * Math.PI * (t + 1) / 30.0D : Math.PI * (t + 1) / 18.0D);
+            v = h.scale(Math.cos(phi) * s).add(0.0D, (back ? -1.0D : 1.0D) * Math.sin(phi) * s, 0.0D);
         } else {
             if (!this.iobflight$manFlipped) {
                 // top of the half loop: now flying the opposite way. Turn the rider's view around with it.

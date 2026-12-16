@@ -20,6 +20,9 @@ public class ClientManeuvers {
     static final KeyMapping TUMBLE = new KeyMapping("key.iobelytraflight.tumble", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_B), "key.categories.iobelytraflight");
 
+    static final KeyMapping WHEEL = new KeyMapping("key.iobelytraflight.wheel", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_G), "key.categories.iobelytraflight");
+
     @Mod.EventBusSubscriber(modid = "iobelytraflight", bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static class ModBus {
         @SubscribeEvent
@@ -27,6 +30,7 @@ public class ClientManeuvers {
             ClientRegistry.registerKeyBinding(ROLL);
             ClientRegistry.registerKeyBinding(LOOP);
             ClientRegistry.registerKeyBinding(TUMBLE);
+            ClientRegistry.registerKeyBinding(WHEEL);
         }
     }
 
@@ -35,6 +39,11 @@ public class ClientManeuvers {
         @SubscribeEvent
         public static void tick(TickEvent.ClientTickEvent e) {
             if (e.phase != TickEvent.Phase.END) return;
+            if (WHEEL.consumeClick() && FlightConfig.aeroEnabled()) {
+                LocalPlayer wp = Minecraft.getInstance().player;
+                if (wp != null && wp.getVehicle() instanceof ManeuverDuck && Minecraft.getInstance().screen == null)
+                    Minecraft.getInstance().setScreen(new TrickWheelScreen());
+            }
             boolean r = ROLL.consumeClick(), l = LOOP.consumeClick(), t = TUMBLE.consumeClick();
             if (!(r || l || t) || !FlightConfig.aeroEnabled()) return;
             LocalPlayer p = Minecraft.getInstance().player;
