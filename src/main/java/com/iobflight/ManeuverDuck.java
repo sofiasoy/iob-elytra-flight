@@ -9,4 +9,6 @@ public interface ManeuverDuck {
     float iobflight$rollDeg(float partial);
     /** Loop about the dragon's right axis, degrees (+ = nose up). */
     float iobflight$loopDeg(float partial);
+    /** Speed burst. Returns false while on cooldown / not flying. */
+    boolean iobflight$startBoost();
 }

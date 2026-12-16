@@ -10,7 +10,8 @@ public class FlightConfig {
     private static final ForgeConfigSpec.DoubleValue THRUST_MULT, CRUISE_MULT, MAX_MULT, BRAKE, ASCEND, DESCEND, STRAFE, HP_PER_LEVEL, DMG_PER_LEVEL, ALPHA_HP, ALPHA_DMG, XP_MULT;
     private static final ForgeConfigSpec.DoubleValue AIM_ASSIST, AIM_RANGE;
     private static final ForgeConfigSpec.BooleanValue AIM_ON, HOVER, GLIDE_POSE, ALPHA_AURA, AUTO_CRUISE, WATER_FX, WIND_LINES, AERO_ON, LOOP_FLIP;
-    private static final ForgeConfigSpec.IntValue COOLDOWN;
+    private static final ForgeConfigSpec.IntValue COOLDOWN, BOOST_COOLDOWN, BOOST_XP;
+    private static final java.util.Map<String, ForgeConfigSpec.IntValue> UNLOCK = new java.util.HashMap<>();
     private static final ForgeConfigSpec.IntValue LAND_DELAY, MAX_LEVEL, WILD_MIN, WILD_MAX;
     private static final ForgeConfigSpec.DoubleValue STAT_STRENGTH;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXCLUDED;
@@ -50,6 +51,12 @@ public class FlightConfig {
         COOLDOWN = b.comment("Ticks between manoeuvres.").defineInRange("cooldownTicks", 20, 0, 400);
         LOOP_FLIP = b.comment("Set true if the dragon visually loops the wrong way (nose-down while flying up).")
                 .define("invertLoopVisual", false);
+        b.pop();
+        b.push("unlocks");
+        for (String[] u : new String[][]{{"roll","1"},{"loop","5"},{"tumble","10"},{"backflip","15"},{"boost","8"},{"cheer","3"},{"roar","6"},{"flare","12"}})
+            UNLOCK.put(u[0], b.comment("Dragon level needed for: " + u[0]).defineInRange(u[0], Integer.parseInt(u[1]), 1, 200));
+        BOOST_COOLDOWN = b.comment("Ticks between boosts.").defineInRange("boostCooldownTicks", 200, 20, 6000);
+        BOOST_XP = b.comment("XP a Dragon Experience Bottle gives.").defineInRange("bottleXp", 150, 1, 100000);
         b.pop();
         b.push("effects");
         WATER_FX = b.comment("Ripples, wake lines and spray on the water when flying low.")
@@ -133,4 +140,9 @@ public class FlightConfig {
     public static boolean aeroEnabled() { try { return AERO_ON.get(); } catch (IllegalStateException e) { return true; } }
     public static int maneuverCooldown(){ try { return COOLDOWN.get(); } catch (IllegalStateException e) { return 20; } }
     public static boolean loopFlip()    { try { return LOOP_FLIP.get(); } catch (IllegalStateException e) { return false; } }
+    public static int unlock(String id) {
+        try { return UNLOCK.get(id).get(); } catch (RuntimeException e) { return 1; }
+    }
+    public static int boostCooldown() { try { return BOOST_COOLDOWN.get(); } catch (IllegalStateException e) { return 200; } }
+    public static int bottleXp()      { try { return BOOST_XP.get(); } catch (IllegalStateException e) { return 150; } }
 }

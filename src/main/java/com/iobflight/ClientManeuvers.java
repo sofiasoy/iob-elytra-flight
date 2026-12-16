@@ -20,6 +20,8 @@ public class ClientManeuvers {
     static final KeyMapping TUMBLE = new KeyMapping("key.iobelytraflight.tumble", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_B), "key.categories.iobelytraflight");
 
+    static final KeyMapping BOOST = new KeyMapping("key.iobelytraflight.boost", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_C), "key.categories.iobelytraflight");
     static final KeyMapping WHEEL = new KeyMapping("key.iobelytraflight.wheel", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_G), "key.categories.iobelytraflight");
 
@@ -31,6 +33,7 @@ public class ClientManeuvers {
             ClientRegistry.registerKeyBinding(LOOP);
             ClientRegistry.registerKeyBinding(TUMBLE);
             ClientRegistry.registerKeyBinding(WHEEL);
+            ClientRegistry.registerKeyBinding(BOOST);
         }
     }
 
@@ -44,14 +47,15 @@ public class ClientManeuvers {
                 if (wp != null && wp.getVehicle() instanceof ManeuverDuck && Minecraft.getInstance().screen == null)
                     Minecraft.getInstance().setScreen(new TrickWheelScreen());
             }
+            if (BOOST.consumeClick()) Tricks.perform("boost", 10, 1);
             boolean r = ROLL.consumeClick(), l = LOOP.consumeClick(), t = TUMBLE.consumeClick();
             if (!(r || l || t) || !FlightConfig.aeroEnabled()) return;
             LocalPlayer p = Minecraft.getInstance().player;
             if (p == null || !(p.getVehicle() instanceof ManeuverDuck d)) return;
             int dir = p.input.leftImpulse > 0 ? -1 : 1;   // A = roll left, otherwise right
-            if (r) d.iobflight$startManeuver(1, dir);
-            else if (l) d.iobflight$startManeuver(2, dir);
-            else d.iobflight$startManeuver(3, dir);
+            if (r) Tricks.perform("roll", 1, dir);
+            else if (l) Tricks.perform("loop", 2, dir);
+            else Tricks.perform("tumble", 3, dir);
         }
     }
 }

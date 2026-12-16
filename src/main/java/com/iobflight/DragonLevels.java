@@ -204,6 +204,7 @@ public class DragonLevels {
     public static void onTick(LivingEvent.LivingUpdateEvent e) {
         if (!(e.getEntityLiving() instanceof TamableAnimal d) || d.level.isClientSide) return;
         if (!isDragon(d)) return;
+        if (d.tickCount % 10 == 0 && d.getControllingPassenger() instanceof net.minecraft.server.level.ServerPlayer sp) Net.sendLevel(sp, level(d));
 
         if (d.tickCount % 6 == 0 && FlightConfig.alphaAura() && isAlpha(d) && d.level instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, d.getX(), d.getY() + d.getBbHeight() * 0.5, d.getZ(), 2,

@@ -3,5 +3,7 @@
   "key.iobelytraflight.roll": "Barrel Roll (A/D = side)",
   "key.iobelytraflight.loop": "Loop-the-Loop",
   "key.iobelytraflight.wheel": "Trick Wheel (hold)",
-  "key.iobelytraflight.tumble": "Tumble Turn (Immelmann)"
+  "key.iobelytraflight.tumble": "Tumble Turn (Immelmann)",
+  "key.iobelytraflight.boost": "Dragon Boost",
+  "item.iobelytraflight.dragon_xp_bottle": "Dragon Experience Bottle"
 }

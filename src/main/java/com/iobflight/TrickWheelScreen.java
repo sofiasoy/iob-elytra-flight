@@ -8,9 +8,7 @@ import net.minecraft.network.chat.TextComponent;
 
 /** Radial trick picker: hold G, move the mouse towards a trick, release (or click) to perform it. */
 public class TrickWheelScreen extends Screen {
-    private static final String[] NAMES = {"Loop", "Barrel Roll R", "Tumble Turn", "Backflip", "Barrel Roll L"};
-    private static final int[] KINDS = {2, 1, 3, 4, 1};
-    private static final int[] DIRS = {1, 1, 1, 1, -1};
+    private static final int N = Tricks.ALL.length;
     private int hovered = -1;
 
     public TrickWheelScreen() {
@@ -24,7 +22,8 @@ public class TrickWheelScreen extends Screen {
         if (dx * dx + dy * dy < 20 * 20) return -1;
         double ang = Math.toDegrees(Math.atan2(dx, -dy));      // 0 = up, clockwise
         if (ang < 0) ang += 360.0;
-        return (int) Math.floor((ang + 36.0) / 72.0) % NAMES.length;
+        double step = 360.0 / N;
+        return (int) Math.floor((ang + step / 2.0) / step) % N;
     }
 
     @Override
@@ -32,20 +31,24 @@ public class TrickWheelScreen extends Screen {
         this.hovered = slotAt(mx, my);
         int cx = this.width / 2, cy = this.height / 2;
         fill(ps, cx - 4, cy - 4, cx + 4, cy + 4, 0x90FFFFFF);
-        for (int i = 0; i < NAMES.length; i++) {
-            double a = Math.toRadians(i * 72.0);
-            int x = cx + (int) Math.round(Math.sin(a) * 80), y = cy - (int) Math.round(Math.cos(a) * 80);
+        for (int i = 0; i < N; i++) {
+            Object[] t = Tricks.ALL[i];
+            boolean ok = Tricks.unlocked((String) t[1]);
+            double a = Math.toRadians(i * 360.0 / N);
+            int x = cx + (int) Math.round(Math.sin(a) * 105), y = cy - (int) Math.round(Math.cos(a) * 85);
             boolean on = i == hovered;
-            fill(ps, x - 44, y - 12, x + 44, y + 12, on ? 0xE0FFB020 : 0xA0101018);
-            drawCenteredString(ps, this.font, NAMES[i], x, y - 4, on ? 0xFF000000 : 0xFFFFFFFF);
+            fill(ps, x - 46, y - 12, x + 46, y + 12, !ok ? 0xA0402020 : on ? 0xE0FFB020 : 0xA0101018);
+            String label = ok ? (String) t[0] : (String) t[0] + "  Lv" + FlightConfig.unlock((String) t[1]);
+            drawCenteredString(ps, this.font, label, x, y - 4, !ok ? 0xFF999999 : on ? 0xFF000000 : 0xFFFFFFFF);
         }
-        drawCenteredString(ps, this.font, "Release G or click to perform", cx, cy + 112, 0xFFCCCCCC);
+        drawCenteredString(ps, this.font, "Dragon level " + ClientState.level, cx, cy + 112, 0xFFFFD060);
+        drawCenteredString(ps, this.font, "Release G or click to perform", cx, cy + 124, 0xFFCCCCCC);
     }
 
     private void perform(int slot) {
         if (slot < 0) return;
-        LocalPlayer p = Minecraft.getInstance().player;
-        if (p != null && p.getVehicle() instanceof ManeuverDuck d) d.iobflight$startManeuver(KINDS[slot], DIRS[slot]);
+        Object[] t = Tricks.ALL[slot];
+        Tricks.perform((String) t[1], (Integer) t[2], (Integer) t[3]);
     }
 
     @Override

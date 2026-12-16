@@ -47,6 +47,7 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
     private double iobflight$manSpeed;
     private Vec3 iobflight$manV0 = Vec3.ZERO, iobflight$manH = Vec3.ZERO;
     private boolean iobflight$manFlipped;
+    private int iobflight$boost, iobflight$boostCool;
 
     protected DragonFlightMixin(EntityType<? extends TamableAnimal> type, Level level) {
         super(type, level);
@@ -77,6 +78,7 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
         this.yHeadRot = yaw;
 
         if (this.iobflight$manCool > 0) this.iobflight$manCool--;
+        if (this.iobflight$boostCool > 0) this.iobflight$boostCool--;
         if (this.iobflight$man != 0) {
             this.iobflight$stepManeuver(rider);
             ci.cancel();
@@ -154,6 +156,18 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
         double flySpeed = (fa != null ? fa.getValue() : 0.2D) * DragonGenes.factor(this, "speed");
         double cruise = flySpeed * 10.0D * FlightConfig.cruiseMult();
         double max = cruise * FlightConfig.diveCap();
+        if (this.iobflight$boost > 0) {
+            this.iobflight$boost--;
+            cruise *= 1.8D;
+            max *= 1.8D;
+            v = v.add(look.scale(flySpeed * 1.6D));
+            if (this.level.isClientSide) {
+                for (int i = 0; i < 2; i++)
+                    this.level.addParticle(net.minecraft.core.particles.ParticleTypes.FIREWORK,
+                            this.getX() - look.x * 1.5D + (this.random.nextDouble() - 0.5D), this.getY() + this.getBbHeight() * 0.5D - look.y * 1.5D,
+                            this.getZ() - look.z * 1.5D + (this.random.nextDouble() - 0.5D), -look.x * 0.1D, -look.y * 0.1D, -look.z * 0.1D);
+            }
+        }
         if (thrust > 0.0F && v.dot(look) < cruise) {
             v = v.add(look.scale(flySpeed * 0.6D * FlightConfig.thrustMult() * thrust));   // flap thrust
         } else if (thrust < 0.0F) {
@@ -217,6 +231,15 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
         this.iobflight$manDir = dir >= 0 ? 1 : -1;
         this.iobflight$manTick = 0;
         this.iobflight$manFlipped = false;
+        return true;
+    }
+
+    @Override
+    public boolean iobflight$startBoost() {
+        if (this.iobflight$boostCool > 0 || !this.isFlying() || this.iobflight$excluded()) return false;
+        this.iobflight$boost = 28;
+        this.iobflight$boostCool = FlightConfig.boostCooldown();
+        this.playSound(net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.5F, 0.8F);
         return true;
     }
 
