@@ -47,8 +47,12 @@ public final class DragonAbilities {
         Vec3 pos = d.position().add(0.0, d.getBbHeight() * 0.6, 0.0);
         String name;
         boolean ok;
+        String line = DragonVariants.group(d);
 
-        if (id.contains("skrill")) {
+        if (!line.isEmpty()) {
+            name = DragonVariants.abilityName(line);
+            ok = hybrid(sl, p, d, line, pos, look);
+        } else if (id.contains("skrill")) {
             name = "Lightning Strike";
             List<LivingEntity> foes = hostiles(sl, pos, 22.0, d);
             foes.sort(Comparator.comparingDouble(d::distanceToSqr));
@@ -125,5 +129,106 @@ public final class DragonAbilities {
                 .withStyle(net.minecraft.ChatFormatting.GOLD), true);
         else p.displayClientMessage(new net.minecraft.network.chat.TextComponent("No targets in range."), true);
         return ok;
+    }
+
+    private static boolean hybrid(ServerLevel sl, ServerPlayer p, TamableAnimal d, String line, Vec3 pos, Vec3 look) {
+        double cx = d.getX(), cy = d.getY() + d.getBbHeight() * 0.6, cz = d.getZ();
+        switch (line) {
+            case "waverender" -> {            // Tidal Surge: splash wave that shoves and slows
+                sl.sendParticles(ParticleTypes.SPLASH, cx, cy, cz, 150, 4.0, 1.0, 4.0, 0.3);
+                sl.sendParticles(ParticleTypes.BUBBLE_POP, cx, cy, cz, 60, 4.0, 1.0, 4.0, 0.1);
+                for (LivingEntity t : hostiles(sl, d.position(), 9.0, d)) {
+                    Vec3 away = t.position().subtract(d.position()).normalize().scale(1.4);
+                    t.push(away.x, 0.5, away.z);
+                    t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 2));
+                    hit(d, t, 6.0F);
+                }
+                sl.playSound(null, cx, cy, cz, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.NEUTRAL, 2.0F, 0.8F);
+            }
+            case "galechaser" -> {            // Cyclone: lifts and spins enemies
+                for (int r = 1; r <= 4; r++)
+                    for (int i = 0; i < 14; i++) {
+                        double a = i * Math.PI / 7.0 + r;
+                        sl.sendParticles(ParticleTypes.CLOUD, cx + Math.cos(a) * r, cy + r * 0.5, cz + Math.sin(a) * r, 0, -Math.sin(a) * 0.3, 0.15, Math.cos(a) * 0.3, 1.0);
+                    }
+                for (LivingEntity t : hostiles(sl, d.position(), 8.0, d)) {
+                    t.push(0.0, 1.1, 0.0);
+                    t.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 40, 0));
+                    hit(d, t, 4.0F);
+                }
+                sl.playSound(null, cx, cy, cz, SoundEvents.ELYTRA_FLYING, SoundSource.NEUTRAL, 2.0F, 0.6F);
+            }
+            case "shatteredspark" -> {        // Spark Barrage: chain of lightning
+                List<LivingEntity> foes = hostiles(sl, d.position(), 22.0, d);
+                foes.sort(Comparator.comparingDouble(d::distanceToSqr));
+                if (foes.isEmpty()) return false;
+                for (int i = 0; i < Math.min(4, foes.size()); i++) {
+                    LivingEntity t = foes.get(i);
+                    LightningBolt b = EntityType.LIGHTNING_BOLT.create(sl);
+                    if (b != null) { b.moveTo(t.getX(), t.getY(), t.getZ()); b.setVisualOnly(true); sl.addFreshEntity(b); }
+                    hit(d, t, 9.0F);
+                }
+            }
+            case "seethinghowl" -> {          // Seething Howl: soul-fire shockwave
+                sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, cx, cy, cz, 140, 4.0, 1.0, 4.0, 0.08);
+                for (LivingEntity t : hostiles(sl, d.position(), 9.0, d)) {
+                    t.setSecondsOnFire(6);
+                    t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 1));
+                    hit(d, t, 5.0F);
+                }
+                sl.playSound(null, cx, cy, cz, SoundEvents.WOLF_HOWL, SoundSource.NEUTRAL, 2.5F, 0.5F);
+                sl.playSound(null, cx, cy, cz, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.NEUTRAL, 1.2F, 1.4F);
+            }
+            case "shadowsnatcher" -> {        // Shadow Snatch: blind, wither and drag enemies in
+                sl.sendParticles(ParticleTypes.SQUID_INK, cx, cy, cz, 80, 4.0, 1.0, 4.0, 0.05);
+                for (LivingEntity t : hostiles(sl, d.position(), 13.0, d)) {
+                    Vec3 in = d.position().subtract(t.position()).normalize().scale(0.9);
+                    t.push(in.x, 0.2, in.z);
+                    t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0));
+                    t.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 1));
+                    t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
+                }
+                sl.playSound(null, cx, cy, cz, SoundEvents.WITHER_SPAWN, SoundSource.NEUTRAL, 0.6F, 1.6F);
+            }
+            case "divinestepper" -> {         // Divine Healing: heals the dragon, the rider and nearby tamed allies
+                sl.sendParticles(ParticleTypes.HEART, cx, cy + 0.5, cz, 25, 3.0, 1.0, 3.0, 0.02);
+                sl.sendParticles(ParticleTypes.END_ROD, cx, cy + 0.5, cz, 60, 3.0, 1.0, 3.0, 0.05);
+                d.heal(10.0F);
+                p.heal(8.0F);
+                for (LivingEntity t : sl.getEntitiesOfClass(LivingEntity.class, new AABB(d.blockPosition()).inflate(8.0),
+                        x -> x != d && x != p && x.isAlive() && ((x instanceof TamableAnimal ta && ta.isTame()) || x instanceof net.minecraft.world.entity.player.Player)))
+                    t.heal(8.0F);
+                sl.playSound(null, cx, cy, cz, SoundEvents.BEACON_POWER_SELECT, SoundSource.NEUTRAL, 1.5F, 1.4F);
+            }
+            case "voidwalker" -> {            // Void Pulse: pulls enemies in and lifts them into the void
+                sl.sendParticles(ParticleTypes.PORTAL, cx, cy, cz, 200, 4.0, 1.5, 4.0, 1.0);
+                sl.sendParticles(ParticleTypes.REVERSE_PORTAL, cx, cy, cz, 60, 3.0, 1.0, 3.0, 0.1);
+                for (LivingEntity t : hostiles(sl, d.position(), 14.0, d)) {
+                    Vec3 in = d.position().subtract(t.position()).normalize().scale(1.1);
+                    t.push(in.x, 0.3, in.z);
+                    t.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 50, 0));
+                    t.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0));
+                    hit(d, t, 4.0F);
+                }
+                sl.playSound(null, cx, cy, cz, SoundEvents.ENDERMAN_TELEPORT, SoundSource.NEUTRAL, 1.8F, 0.5F);
+            }
+            case "stalkingbloom" -> {         // Bloom Burst: grows crops, entangles enemies, heals the dragon
+                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, cx, cy, cz, 60, 4.0, 1.0, 4.0, 0.0);
+                java.util.Random rnd = new java.util.Random();
+                for (int i = 0; i < 14; i++) {
+                    net.minecraft.core.BlockPos bp = d.blockPosition().offset(rnd.nextInt(9) - 4, rnd.nextInt(3) - 2, rnd.nextInt(9) - 4);
+                    net.minecraft.world.item.BoneMealItem.applyBonemeal(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BONE_MEAL), sl, bp);
+                }
+                d.heal(6.0F);
+                for (LivingEntity t : hostiles(sl, d.position(), 9.0, d)) {
+                    t.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 1));
+                    t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 3));
+                    hit(d, t, 3.0F);
+                }
+                sl.playSound(null, cx, cy, cz, SoundEvents.BONE_MEAL_USE, SoundSource.NEUTRAL, 2.0F, 0.8F);
+            }
+            default -> { return false; }
+        }
+        return true;
     }
 }

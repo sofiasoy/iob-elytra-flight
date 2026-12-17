@@ -107,6 +107,7 @@ public class DragonLevels {
         long t = d.level.getDayTime() % 24000L;
         if (DragonGenes.hasTrait(d, "nightstalker") && t >= 13000L && t < 23000L) f *= 1.25;
         if (DragonGenes.hasTrait(d, "gale")) f *= 1.10;
+        if ("galechaser".equals(DragonVariants.group(d))) f *= 1.10;
         if ("swiftwing".equals(DragonGear.id(d))) f *= 1.15;
         return (int) Math.round(f * 1000.0);
     }
@@ -197,7 +198,7 @@ public class DragonLevels {
     public static void onHurt(LivingHurtEvent e) {
         if (e.getEntityLiving().level.isClientSide) return;
         if (isDragon(e.getEntityLiving())) {                       // resilience gene: damage taken
-            if (DragonGenes.hasTrait(e.getEntityLiving(), "stormborn") && e.getSource() == DamageSource.LIGHTNING_BOLT) {
+            if ((DragonGenes.hasTrait(e.getEntityLiving(), "stormborn") || "shatteredspark".equals(DragonVariants.group(e.getEntityLiving()))) && e.getSource() == DamageSource.LIGHTNING_BOLT) {
                 e.setCanceled(true);
                 return;
             }

@@ -22,8 +22,10 @@ public class DragonPerks {
         if (d.tickCount % 20 != 3 || !DragonLevels.isDragon(d)) return;
         ResourceLocation key = ForgeRegistries.ENTITIES.getKey(d.getType());
         if (key == null) return;
+        String line = DragonVariants.group(d);
+        if (!line.isEmpty()) linePerks(d, line);
         String id = key.getPath();
-        boolean water = FlightConfig.waterDragon(id), fire = FlightConfig.fireDragon(id);
+        boolean water = FlightConfig.waterDragon(id) || line.equals("waverender"), fire = FlightConfig.fireDragon(id) || line.equals("seethinghowl");
         if (DragonGenes.hasTrait(d, "emberheart")) fire = true;
         if (!water && !fire) return;
         if (water) {
@@ -38,6 +40,26 @@ public class DragonPerks {
                 pl.setAirSupply(pl.getMaxAirSupply());
             }
             if (fire) pl.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 260, 0, true, false, true));
+        }
+    }
+
+    private static void eff(net.minecraft.world.entity.LivingEntity e, net.minecraft.world.effect.MobEffect m, int amp) {
+        e.addEffect(new MobEffectInstance(m, 260, amp, true, false, false));
+    }
+
+    /** passives of the HybridsPlus lines (the dragon, plus the rider where it makes sense) */
+    private static void linePerks(TamableAnimal d, String line) {
+        Player rider = null;
+        for (Entity p : d.getPassengers()) if (p instanceof Player pl) rider = pl;
+        switch (line) {
+            case "divinestepper" -> { eff(d, MobEffects.REGENERATION, 0); if (rider != null) eff(rider, MobEffects.REGENERATION, 0); }
+            case "voidwalker" -> { d.removeEffect(MobEffects.WITHER); if (rider != null) eff(rider, MobEffects.SLOW_FALLING, 0); }
+            case "stalkingbloom" -> { eff(d, MobEffects.REGENERATION, 0); if (rider != null) eff(rider, MobEffects.SATURATION, 0); }
+            case "waverender" -> { if (d.isInWater()) eff(d, MobEffects.DOLPHINS_GRACE, 1); if (rider != null && rider.isInWater()) eff(rider, MobEffects.DOLPHINS_GRACE, 0); }
+            case "shadowsnatcher" -> { if (rider != null) rider.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 400, 0, true, false, false)); }
+            case "shatteredspark" -> { if (rider != null) eff(rider, MobEffects.MOVEMENT_SPEED, 0); }
+            case "galechaser" -> { if (rider != null) eff(rider, MobEffects.SLOW_FALLING, 0); }
+            default -> { }
         }
     }
 
