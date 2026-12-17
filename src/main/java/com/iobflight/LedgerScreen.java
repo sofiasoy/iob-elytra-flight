@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Matrix4f;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.nbt.CompoundTag;
@@ -28,6 +29,23 @@ public class LedgerScreen extends Screen {
     }
 
     @Override public boolean isPauseScreen() { return false; }
+
+    @Override
+    protected void init() {
+        super.init();
+        this.addRenderableWidget(new Button(left() + 232, top() + 198, 100, 16, new TextComponent("Call dragon"), b -> {
+            if (!list.isEmpty() && selected < list.size()) {
+                CompoundTag e = list.getCompound(selected);
+                if (e.hasUUID("id")) Net.CH.sendToServer(new Net.CallDragon(e.getUUID("id")));
+            }
+        }));
+    }
+
+    private int score(CompoundTag e) {
+        int s = 0;
+        for (String g : DragonGenes.NAMES) s += e.getInt(g);
+        return s;
+    }
 
     private int left() { return this.width / 2 - 170; }
     private int top() { return this.height / 2 - 110; }
@@ -89,11 +107,27 @@ public class LedgerScreen extends Screen {
             int w = this.font.width(lab);
             this.font.draw(ps, lab, p[0] - w / 2.0F, p[1] - 4, 0xFFFFFFFF);
         }
+        int best = 0;
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag o = list.getCompound(i);
+            if (o.getString("species").equals(e.getString("species"))) best = Math.max(best, score(o));
+        }
         String species = e.getString("species").replace('_', ' ');
         this.font.draw(ps, e.getString("name") + "  (" + species + ")", l + 118, t + 26, 0xFFFFD060);
         String xp = e.getBoolean("alpha") ? "ALPHA - max level" : "XP " + e.getInt("xp") + "/" + e.getInt("need");
         this.font.draw(ps, xp, l + 118, t + 37, 0xFFB8E0B8);
-        this.font.draw(ps, "Last seen " + e.getInt("x") + ", " + e.getInt("y") + ", " + e.getInt("z"), l + 118, t + 205, 0xFF909090);
+        int sc = score(e);
+        this.font.draw(ps, "Gene score " + sc + "/" + (DragonGenes.MAX * 4) + (sc >= best ? "   * best " + species : ""), l + 118, t + 48, 0xFFE0E0A0);
+        int ty = t + 59;
+        if (!e.getString("traits").isEmpty()) {
+            String tr = "";
+            for (String x : e.getString("traits").split(",")) tr += (tr.isEmpty() ? "" : ", ") + DragonGenes.traitShort(x);
+            this.font.draw(ps, "Traits: " + tr, l + 118, ty, 0xFFA0D0FF); ty += 11;
+        }
+        if (!e.getString("gear").isEmpty()) { this.font.draw(ps, "Gear: " + DragonGear.describe(e.getString("gear")).split(":")[0], l + 118, ty, 0xFFD0B0FF); ty += 11; }
+        this.font.draw(ps, "Task: " + e.getString("task"), l + 118, ty, 0xFFB0E0B0); ty += 11;
+        if (!e.getString("parents").isEmpty()) this.font.draw(ps, "Parents: " + e.getString("parents"), l + 118, ty, 0xFFB0B0B0);
+        this.font.draw(ps, "Last seen " + e.getInt("x") + ", " + e.getInt("y") + ", " + e.getInt("z"), l + 118, t + 188, 0xFF909090);
     }
 
     private static float[] pt(float cx, float cy, float r, int i, float f) {

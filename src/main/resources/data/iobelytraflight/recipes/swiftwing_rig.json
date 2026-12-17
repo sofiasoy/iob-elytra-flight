@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  {
+   "item": "minecraft:saddle"
+  },
+  {
+   "item": "minecraft:feather"
+  },
+  {
+   "item": "minecraft:feather"
+  },
+  {
+   "item": "minecraft:feather"
+  },
+  {
+   "item": "minecraft:feather"
+  }
+ ],
+ "result": {
+  "item": "iobelytraflight:swiftwing_rig"
+ }
+}

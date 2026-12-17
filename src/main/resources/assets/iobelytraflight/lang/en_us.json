@@ -7,5 +7,11 @@
   "key.iobelytraflight.boost": "Dragon Boost",
   "item.iobelytraflight.dragon_xp_bottle": "Dragon Experience Bottle",
   "item.iobelytraflight.dragon_ledger": "Dragon Ledger",
-  "key.iobelytraflight.ledger": "Open Dragon Ledger"
+  "key.iobelytraflight.ledger": "Open Dragon Ledger",
+  "item.iobelytraflight.task_whistle": "Task Whistle",
+  "item.iobelytraflight.swiftwing_rig": "Swiftwing Rig",
+  "item.iobelytraflight.plated_harness": "Plated Harness",
+  "item.iobelytraflight.fangguard_saddle": "Fangguard Saddle",
+  "item.iobelytraflight.lifewell_pack": "Lifewell Pack",
+  "key.iobelytraflight.ability": "Species Ability"
 }

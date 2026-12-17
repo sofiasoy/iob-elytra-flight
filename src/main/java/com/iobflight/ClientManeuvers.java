@@ -24,6 +24,8 @@ public class ClientManeuvers {
             InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_C), "key.categories.iobelytraflight");
     static final KeyMapping LEDGER = new KeyMapping("key.iobelytraflight.ledger", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_J), "key.categories.iobelytraflight");
+    static final KeyMapping ABILITY = new KeyMapping("key.iobelytraflight.ability", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_H), "key.categories.iobelytraflight");
     static final KeyMapping WHEEL = new KeyMapping("key.iobelytraflight.wheel", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_G), "key.categories.iobelytraflight");
 
@@ -37,6 +39,7 @@ public class ClientManeuvers {
             ClientRegistry.registerKeyBinding(WHEEL);
             ClientRegistry.registerKeyBinding(BOOST);
             ClientRegistry.registerKeyBinding(LEDGER);
+            ClientRegistry.registerKeyBinding(ABILITY);
         }
     }
 
@@ -50,6 +53,7 @@ public class ClientManeuvers {
                 if (wp != null && wp.getVehicle() instanceof ManeuverDuck && Minecraft.getInstance().screen == null)
                     Minecraft.getInstance().setScreen(new TrickWheelScreen());
             }
+            if (ABILITY.consumeClick()) Tricks.perform("ability", 23, 1);
             if (LEDGER.consumeClick()) Net.CH.sendToServer(new Net.OpenLedger());
             if (BOOST.consumeClick()) Tricks.perform("boost", 10, 1);
             boolean r = ROLL.consumeClick(), l = LOOP.consumeClick(), t = TUMBLE.consumeClick();

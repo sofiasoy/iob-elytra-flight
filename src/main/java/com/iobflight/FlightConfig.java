@@ -15,7 +15,7 @@ public class FlightConfig {
     private static final ForgeConfigSpec.IntValue LAND_DELAY, MAX_LEVEL, WILD_MIN, WILD_MAX;
     private static final ForgeConfigSpec.DoubleValue STAT_STRENGTH;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXCLUDED, WATER_KW, FIRE_KW;
-    private static final ForgeConfigSpec.IntValue SLOW_FALL;
+    private static final ForgeConfigSpec.IntValue SLOW_FALL, TRAIN_SEC, TRAIN_CAP, FORAGE_SEC, ABILITY_CD;
     private static final ForgeConfigSpec.BooleanValue CMD_OP;
 
     static {
@@ -69,6 +69,13 @@ public class FlightConfig {
                 .defineInRange("dismountSlowFallSeconds", 10, 0, 120);
         CMD_OP = b.comment("true = /iobflight commands need op / cheats. false = anyone can use them.")
                 .define("commandsNeedOp", false);
+        b.pop();
+        b.push("tasks");
+        TRAIN_SEC = b.comment("Seconds a sitting dragon must train for +1 gene.").defineInRange("trainSeconds", 300, 10, 100000);
+        TRAIN_CAP = b.comment("Training can't raise a gene above this (breeding can).").defineInRange("trainCap", 15, 1, 20);
+        FORAGE_SEC = b.comment("Seconds between forage finds.").defineInRange("forageSeconds", 120, 10, 100000);
+        ABILITY_CD = b.comment("Ticks between species abilities.").defineInRange("abilityCooldownTicks", 300, 20, 100000);
+        UNLOCK.put("ability", b.comment("Dragon level needed for the species ability.").defineInRange("abilityLevel", 12, 1, 200));
         b.pop();
         b.push("effects");
         WATER_FX = b.comment("Ripples, wake lines and spray on the water when flying low.")
@@ -167,4 +174,8 @@ public class FlightConfig {
     public static boolean fireDragon(String id)  { return matches(FIRE_KW, id, List.of("monstrous_nightmare", "zippleback", "deadly_nadder", "terrible_terror", "nightmare", "fire")); }
     public static int slowFallSeconds() { try { return SLOW_FALL.get(); } catch (IllegalStateException e) { return 10; } }
     public static boolean commandsNeedOp() { try { return CMD_OP.get(); } catch (IllegalStateException e) { return false; } }
+    public static int trainSeconds() { try { return TRAIN_SEC.get(); } catch (IllegalStateException e) { return 300; } }
+    public static int trainCap()     { try { return TRAIN_CAP.get(); } catch (IllegalStateException e) { return 15; } }
+    public static int forageSeconds(){ try { return FORAGE_SEC.get(); } catch (IllegalStateException e) { return 120; } }
+    public static int abilityCooldown(){ try { return ABILITY_CD.get(); } catch (IllegalStateException e) { return 300; } }
 }

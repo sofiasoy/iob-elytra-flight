@@ -94,16 +94,28 @@ public class DragonLevels {
         hp.removeModifier(HP_ID);
         int lvl = level(d);
         double amount = FlightConfig.hpPerLevel() * (lvl - 1) + (isAlpha(d) ? FlightConfig.alphaHp() : 0.0)
-                + (DragonGenes.factor(d, "vit") - 1.0);
+                + (DragonGenes.factor(d, "vit") - 1.0) + ("lifewell".equals(DragonGear.id(d)) ? 0.2 : 0.0);
         if (amount != 0.0) {
             hp.addPermanentModifier(new AttributeModifier(HP_ID, "iobelytraflight level", amount,
                     AttributeModifier.Operation.MULTIPLY_BASE));
         }
     }
 
+    /** Everything that scales flight speed, x1000 (synced to the riding client, which simulates the flight). */
+    public static int speedMilli(Entity d) {
+        double f = DragonGenes.factor(d, "speed");
+        long t = d.level.getDayTime() % 24000L;
+        if (DragonGenes.hasTrait(d, "nightstalker") && t >= 13000L && t < 23000L) f *= 1.25;
+        if (DragonGenes.hasTrait(d, "gale")) f *= 1.10;
+        if ("swiftwing".equals(DragonGear.id(d))) f *= 1.15;
+        return (int) Math.round(f * 1000.0);
+    }
+
     public static double damageMultiplier(Entity d) {
         return (1.0 + FlightConfig.dmgPerLevel() * (level(d) - 1) + (isAlpha(d) ? FlightConfig.alphaDmg() : 0.0))
-                * DragonGenes.factor(d, "fire");
+                * DragonGenes.factor(d, "fire")
+                * ("fangguard".equals(DragonGear.id(d)) ? 1.15 : 1.0)
+                * (DragonGenes.hasTrait(d, "berserker") && d instanceof LivingEntity le && le.getHealth() < le.getMaxHealth() * 0.5F ? 1.15 : 1.0);
     }
 
     // ------------------------------------------------------------------ xp
@@ -185,7 +197,14 @@ public class DragonLevels {
     public static void onHurt(LivingHurtEvent e) {
         if (e.getEntityLiving().level.isClientSide) return;
         if (isDragon(e.getEntityLiving())) {                       // resilience gene: damage taken
-            e.setAmount((float) (e.getAmount() / DragonGenes.factor(e.getEntityLiving(), "res")));
+            if (DragonGenes.hasTrait(e.getEntityLiving(), "stormborn") && e.getSource() == DamageSource.LIGHTNING_BOLT) {
+                e.setCanceled(true);
+                return;
+            }
+            double red = DragonGenes.factor(e.getEntityLiving(), "res");
+            if (DragonGenes.hasTrait(e.getEntityLiving(), "ironhide")) red /= 0.9;
+            if ("plated".equals(DragonGear.id(e.getEntityLiving()))) red /= 0.85;
+            e.setAmount((float) (e.getAmount() / red));
         }
         TamableAnimal d = responsibleDragon(e.getSource());
         if (d == null || e.getEntityLiving() == d.getOwner()) return;
@@ -217,7 +236,8 @@ public class DragonLevels {
         if (!(e.getEntityLiving() instanceof TamableAnimal d) || d.level.isClientSide) return;
         if (!isDragon(d)) return;
         if (d.tickCount % 200 == 7) Ledger.record(d);
-        if (d.tickCount % 10 == 0 && d.getControllingPassenger() instanceof net.minecraft.server.level.ServerPlayer sp) Net.sendLevel(sp, level(d), DragonGenes.stat(d, "speed"));
+        DragonTasks.tick(d);
+        if (d.tickCount % 10 == 0 && d.getControllingPassenger() instanceof net.minecraft.server.level.ServerPlayer sp) Net.sendLevel(sp, level(d), speedMilli(d));
 
         if (d.tickCount % 6 == 0 && FlightConfig.alphaAura() && isAlpha(d) && d.level instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, d.getX(), d.getY() + d.getBbHeight() * 0.5, d.getZ(), 2,
@@ -271,7 +291,7 @@ public class DragonLevels {
                         g.putInt(gene, IntegerArgumentType.getInteger(ctx, "value"));
                         v.getPersistentData().put(DragonGenes.KEY, g);
                         applyStats((TamableAnimal) v);
-                        if (p instanceof net.minecraft.server.level.ServerPlayer sp2) Net.sendLevel(sp2, level(v), DragonGenes.stat(v, "speed"));
+                        if (p instanceof net.minecraft.server.level.ServerPlayer sp2) Net.sendLevel(sp2, level(v), speedMilli(v));
                         ctx.getSource().sendSuccess(new TextComponent(DragonGenes.describe(v)), false);
                         return 1;
                     }))));

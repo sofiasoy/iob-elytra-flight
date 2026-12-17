@@ -29,10 +29,11 @@ public final class Net {
         CH.registerMessage(1, Level.class, Level::write, Level::new, Level::handle);
         CH.registerMessage(2, LedgerList.class, LedgerList::write, LedgerList::new, LedgerList::handle);
         CH.registerMessage(3, OpenLedger.class, OpenLedger::write, OpenLedger::new, OpenLedger::handle);
+        CH.registerMessage(4, CallDragon.class, CallDragon::write, CallDragon::new, CallDragon::handle);
     }
 
-    public static void sendLevel(ServerPlayer p, int level, int speed) {
-        CH.send(PacketDistributor.PLAYER.with(() -> p), new Level(level, speed));
+    public static void sendLevel(ServerPlayer p, int level, int speedMilli) {
+        CH.send(PacketDistributor.PLAYER.with(() -> p), new Level(level, speedMilli));
     }
 
     /** client -> server: play emote 0 cheer, 1 roar, 2 wing flare */
@@ -49,9 +50,17 @@ public final class Net {
                 if (p == null) return;
                 Entity v = p.getVehicle();
                 if (!(v instanceof TamableAnimal d) || !DragonLevels.isDragon(d) || !d.isOwnedBy(p)) return;
-                String key = id == 0 ? "cheer" : id == 1 ? "roar" : "flare";
+                String key = id == 0 ? "cheer" : id == 1 ? "roar" : id == 2 ? "flare" : "ability";
                 if (DragonLevels.level(d) < FlightConfig.unlock(key)) return;
                 long now = d.level.getGameTime();
+                if (id == 3) {
+                    if (now - d.getPersistentData().getLong("iobflight_ability") < FlightConfig.abilityCooldown()) {
+                        p.displayClientMessage(new net.minecraft.network.chat.TextComponent("Ability recharging..."), true);
+                        return;
+                    }
+                    if (DragonAbilities.use(p, d)) d.getPersistentData().putLong("iobflight_ability", now);
+                    return;
+                }
                 if (now - d.getPersistentData().getLong("iobflight_emote") < 30L) return;
                 d.getPersistentData().putLong("iobflight_emote", now);
                 play(d, id);
@@ -95,7 +104,7 @@ public final class Net {
         void write(FriendlyByteBuf b) { b.writeVarInt(level); b.writeVarInt(speed); }
         void handle(Supplier<NetworkEvent.Context> sup) {
             NetworkEvent.Context c = sup.get();
-            c.enqueueWork(() -> { ClientState.level = level; ClientState.speedGene = speed; });
+            c.enqueueWork(() -> { ClientState.level = level; ClientState.speedMilli = speed; });
             c.setPacketHandled(true);
         }
     }
@@ -126,6 +135,32 @@ public final class Net {
                 if (p.getAbilities().instabuild || p.getInventory().contains(new net.minecraft.world.item.ItemStack(ModItems.DRAGON_LEDGER.get())))
                     Ledger.send(p);
                 else p.displayClientMessage(new net.minecraft.network.chat.TextComponent("You need a Dragon Ledger in your inventory."), true);
+            });
+            c.setPacketHandled(true);
+        }
+    }
+
+    /** client -> server: bring one of my loaded dragons to me */
+    public static class CallDragon {
+        final java.util.UUID id;
+        public CallDragon(java.util.UUID id) { this.id = id; }
+        public CallDragon(FriendlyByteBuf b) { this.id = b.readUUID(); }
+        void write(FriendlyByteBuf b) { b.writeUUID(id); }
+        void handle(Supplier<NetworkEvent.Context> sup) {
+            NetworkEvent.Context c = sup.get();
+            c.enqueueWork(() -> {
+                ServerPlayer p = c.getSender();
+                if (p == null) return;
+                for (Entity e : p.getLevel().getAllEntities()) {
+                    if (e.getUUID().equals(id) && e instanceof TamableAnimal d && d.isOwnedBy(p) && DragonLevels.isDragon(d)) {
+                        d.setOrderedToSit(false);
+                        d.getNavigation().stop();
+                        d.teleportTo(p.getX(), p.getY(), p.getZ());
+                        p.displayClientMessage(new net.minecraft.network.chat.TextComponent(d.getName().getString() + " flew to you!"), true);
+                        return;
+                    }
+                }
+                p.displayClientMessage(new net.minecraft.network.chat.TextComponent("That dragon isn't loaded here (same dimension, nearby chunks)."), true);
             });
             c.setPacketHandled(true);
         }

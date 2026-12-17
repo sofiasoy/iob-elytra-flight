@@ -44,7 +44,9 @@ public class GeneEvents {
         if (child == null || e.getParentA().level.isClientSide) return;
         if (!DragonLevels.isIoB(child) || !DragonGenes.isEggEntity(child)) return;
         if (!DragonLevels.isIoB(e.getParentA()) || !DragonLevels.isIoB(e.getParentB())) return;
-        child.getPersistentData().put(DragonGenes.KEY, DragonGenes.inherit(e.getParentA(), e.getParentB()));
+        CompoundTag kid = DragonGenes.inherit(e.getParentA(), e.getParentB());
+        kid.putString("parents", e.getParentA().getName().getString() + " x " + e.getParentB().getName().getString());
+        child.getPersistentData().put(DragonGenes.KEY, kid);
     }
 
     /** Remember the genes on an egg item the moment a player tries to place it. */

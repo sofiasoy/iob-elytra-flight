@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  {
+   "item": "minecraft:saddle"
+  },
+  {
+   "item": "minecraft:bone"
+  },
+  {
+   "item": "minecraft:bone"
+  },
+  {
+   "item": "minecraft:bone"
+  },
+  {
+   "item": "minecraft:bone"
+  }
+ ],
+ "result": {
+  "item": "iobelytraflight:fangguard_saddle"
+ }
+}

@@ -21,7 +21,7 @@ public class TrickWheelScreen extends Screen {
             },
             {   // emotes
                     {"Cheer", "cheer", 20, 1}, {"Roar", "roar", 21, 1}, {"Wing Flare", "flare", 22, 1},
-                    null, null, null
+                    {"Species Ability", "ability", 23, 1}, null, null
             }
     };
     private static final String[] PAGE_NAMES = {"TRICKS", "EMOTES"};

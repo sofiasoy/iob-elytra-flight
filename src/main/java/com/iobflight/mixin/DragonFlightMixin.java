@@ -48,6 +48,8 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
     private Vec3 iobflight$manV0 = Vec3.ZERO, iobflight$manH = Vec3.ZERO;
     private boolean iobflight$manFlipped;
     private int iobflight$boost, iobflight$boostCool;
+    private double iobflight$boostPush = 1.6D;
+    private boolean iobflight$boostAlpha;
 
     protected DragonFlightMixin(EntityType<? extends TamableAnimal> type, Level level) {
         super(type, level);
@@ -153,17 +155,17 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
         // Speeds scale with this dragon's own FLYING_SPEED attribute, like Isle of Berk's original
         // (its original cruise speed works out to roughly 10 x flying speed).
         AttributeInstance fa = this.getAttribute(Attributes.FLYING_SPEED);
-        double flySpeed = (fa != null ? fa.getValue() : 0.2D) * (this.level.isClientSide ? DragonGenes.factor(com.iobflight.ClientState.speedGene) : DragonGenes.factor(this, "speed"));
+        double flySpeed = (fa != null ? fa.getValue() : 0.2D) * (this.level.isClientSide ? com.iobflight.ClientState.speedMilli / 1000.0D : com.iobflight.DragonLevels.speedMilli(this) / 1000.0D);
         double cruise = flySpeed * 10.0D * FlightConfig.cruiseMult();
         double max = cruise * FlightConfig.diveCap();
         if (this.iobflight$boost > 0) {
             this.iobflight$boost--;
             cruise *= 1.8D;
             max *= 1.8D;
-            v = v.add(look.scale(flySpeed * 1.6D));
+            v = v.add(look.scale(flySpeed * this.iobflight$boostPush));
             if (this.level.isClientSide) {
                 for (int i = 0; i < 2; i++)
-                    this.level.addParticle(net.minecraft.core.particles.ParticleTypes.FIREWORK,
+                    this.level.addParticle(this.iobflight$boostAlpha ? net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME : net.minecraft.core.particles.ParticleTypes.FIREWORK,
                             this.getX() - look.x * 1.5D + (this.random.nextDouble() - 0.5D), this.getY() + this.getBbHeight() * 0.5D - look.y * 1.5D,
                             this.getZ() - look.z * 1.5D + (this.random.nextDouble() - 0.5D), -look.x * 0.1D, -look.y * 0.1D, -look.z * 0.1D);
             }
@@ -237,8 +239,11 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
     @Override
     public boolean iobflight$startBoost() {
         if (this.iobflight$boostCool > 0 || !this.isFlying() || this.iobflight$excluded()) return false;
-        this.iobflight$boost = 28;
-        this.iobflight$boostCool = FlightConfig.boostCooldown();
+        int lvl = com.iobflight.ClientState.level;
+        this.iobflight$boost = 28 + Math.min(20, lvl);                        // longer with level
+        this.iobflight$boostPush = 1.6D + Math.min(1.0D, lvl * 0.03D);        // stronger with level
+        this.iobflight$boostAlpha = lvl >= FlightConfig.alphaLevel();
+        this.iobflight$boostCool = Math.max(60, FlightConfig.boostCooldown() - lvl * 4);   // recharges faster
         this.playSound(net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.5F, 0.8F);
         return true;
     }

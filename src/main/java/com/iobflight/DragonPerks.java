@@ -24,6 +24,7 @@ public class DragonPerks {
         if (key == null) return;
         String id = key.getPath();
         boolean water = FlightConfig.waterDragon(id), fire = FlightConfig.fireDragon(id);
+        if (DragonGenes.hasTrait(d, "emberheart")) fire = true;
         if (!water && !fire) return;
         if (water) {
             d.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 260, 0, true, false, false));
