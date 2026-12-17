@@ -31,8 +31,8 @@ public final class Net {
         CH.registerMessage(3, OpenLedger.class, OpenLedger::write, OpenLedger::new, OpenLedger::handle);
     }
 
-    public static void sendLevel(ServerPlayer p, int level) {
-        CH.send(PacketDistributor.PLAYER.with(() -> p), new Level(level));
+    public static void sendLevel(ServerPlayer p, int level, int speed) {
+        CH.send(PacketDistributor.PLAYER.with(() -> p), new Level(level, speed));
     }
 
     /** client -> server: play emote 0 cheer, 1 roar, 2 wing flare */
@@ -89,13 +89,13 @@ public final class Net {
 
     /** server -> client: level of the dragon the player is riding */
     public static class Level {
-        final int level;
-        public Level(int level) { this.level = level; }
-        public Level(FriendlyByteBuf b) { this.level = b.readVarInt(); }
-        void write(FriendlyByteBuf b) { b.writeVarInt(level); }
+        final int level, speed;
+        public Level(int level, int speed) { this.level = level; this.speed = speed; }
+        public Level(FriendlyByteBuf b) { this.level = b.readVarInt(); this.speed = b.readVarInt(); }
+        void write(FriendlyByteBuf b) { b.writeVarInt(level); b.writeVarInt(speed); }
         void handle(Supplier<NetworkEvent.Context> sup) {
             NetworkEvent.Context c = sup.get();
-            c.enqueueWork(() -> ClientState.level = level);
+            c.enqueueWork(() -> { ClientState.level = level; ClientState.speedGene = speed; });
             c.setPacketHandled(true);
         }
     }

@@ -217,7 +217,7 @@ public class DragonLevels {
         if (!(e.getEntityLiving() instanceof TamableAnimal d) || d.level.isClientSide) return;
         if (!isDragon(d)) return;
         if (d.tickCount % 200 == 7) Ledger.record(d);
-        if (d.tickCount % 10 == 0 && d.getControllingPassenger() instanceof net.minecraft.server.level.ServerPlayer sp) Net.sendLevel(sp, level(d));
+        if (d.tickCount % 10 == 0 && d.getControllingPassenger() instanceof net.minecraft.server.level.ServerPlayer sp) Net.sendLevel(sp, level(d), DragonGenes.stat(d, "speed"));
 
         if (d.tickCount % 6 == 0 && FlightConfig.alphaAura() && isAlpha(d) && d.level instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, d.getX(), d.getY() + d.getBbHeight() * 0.5, d.getZ(), 2,
@@ -271,6 +271,7 @@ public class DragonLevels {
                         g.putInt(gene, IntegerArgumentType.getInteger(ctx, "value"));
                         v.getPersistentData().put(DragonGenes.KEY, g);
                         applyStats((TamableAnimal) v);
+                        if (p instanceof net.minecraft.server.level.ServerPlayer sp2) Net.sendLevel(sp2, level(v), DragonGenes.stat(v, "speed"));
                         ctx.getSource().sendSuccess(new TextComponent(DragonGenes.describe(v)), false);
                         return 1;
                     }))));

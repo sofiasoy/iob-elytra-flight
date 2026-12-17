@@ -153,7 +153,7 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
         // Speeds scale with this dragon's own FLYING_SPEED attribute, like Isle of Berk's original
         // (its original cruise speed works out to roughly 10 x flying speed).
         AttributeInstance fa = this.getAttribute(Attributes.FLYING_SPEED);
-        double flySpeed = (fa != null ? fa.getValue() : 0.2D) * DragonGenes.factor(this, "speed");
+        double flySpeed = (fa != null ? fa.getValue() : 0.2D) * (this.level.isClientSide ? DragonGenes.factor(com.iobflight.ClientState.speedGene) : DragonGenes.factor(this, "speed"));
         double cruise = flySpeed * 10.0D * FlightConfig.cruiseMult();
         double max = cruise * FlightConfig.diveCap();
         if (this.iobflight$boost > 0) {
