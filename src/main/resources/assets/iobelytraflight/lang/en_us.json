@@ -5,5 +5,7 @@
   "key.iobelytraflight.wheel": "Trick Wheel (hold)",
   "key.iobelytraflight.tumble": "Tumble Turn (Immelmann)",
   "key.iobelytraflight.boost": "Dragon Boost",
-  "item.iobelytraflight.dragon_xp_bottle": "Dragon Experience Bottle"
+  "item.iobelytraflight.dragon_xp_bottle": "Dragon Experience Bottle",
+  "item.iobelytraflight.dragon_ledger": "Dragon Ledger",
+  "key.iobelytraflight.ledger": "Open Dragon Ledger"
 }

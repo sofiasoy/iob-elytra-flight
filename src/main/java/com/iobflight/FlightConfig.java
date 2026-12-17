@@ -14,7 +14,9 @@ public class FlightConfig {
     private static final java.util.Map<String, ForgeConfigSpec.IntValue> UNLOCK = new java.util.HashMap<>();
     private static final ForgeConfigSpec.IntValue LAND_DELAY, MAX_LEVEL, WILD_MIN, WILD_MAX;
     private static final ForgeConfigSpec.DoubleValue STAT_STRENGTH;
-    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXCLUDED;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXCLUDED, WATER_KW, FIRE_KW;
+    private static final ForgeConfigSpec.IntValue SLOW_FALL;
+    private static final ForgeConfigSpec.BooleanValue CMD_OP;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -57,6 +59,16 @@ public class FlightConfig {
             UNLOCK.put(u[0], b.comment("Dragon level needed for: " + u[0]).defineInRange(u[0], Integer.parseInt(u[1]), 1, 200));
         BOOST_COOLDOWN = b.comment("Ticks between boosts.").defineInRange("boostCooldownTicks", 200, 20, 6000);
         BOOST_XP = b.comment("XP a Dragon Experience Bottle gives.").defineInRange("bottleXp", 150, 1, 100000);
+        b.pop();
+        b.push("perks");
+        WATER_KW = b.comment("Dragons whose entity id CONTAINS one of these get water breathing (infinite for the dragon, while riding for the rider).")
+                .defineList("waterKeywords", List.of("water", "aqua", "tidal", "ocean", "hydro", "scald", "leviathan", "seashock", "tide"), o -> o instanceof String);
+        FIRE_KW = b.comment("Dragons whose entity id CONTAINS one of these get fire resistance (dragon always, rider while riding).")
+                .defineList("fireKeywords", List.of("monstrous_nightmare", "zippleback", "deadly_nadder", "terrible_terror", "nightmare", "fire", "flame", "lava", "magma", "inferno", "ember", "blaze"), o -> o instanceof String);
+        SLOW_FALL = b.comment("Seconds of Slow Falling given to the rider after dismounting a dragon.")
+                .defineInRange("dismountSlowFallSeconds", 10, 0, 120);
+        CMD_OP = b.comment("true = /iobflight commands need op / cheats. false = anyone can use them.")
+                .define("commandsNeedOp", false);
         b.pop();
         b.push("effects");
         WATER_FX = b.comment("Ripples, wake lines and spray on the water when flying low.")
@@ -145,4 +157,14 @@ public class FlightConfig {
     }
     public static int boostCooldown() { try { return BOOST_COOLDOWN.get(); } catch (IllegalStateException e) { return 200; } }
     public static int bottleXp()      { try { return BOOST_XP.get(); } catch (IllegalStateException e) { return 150; } }
+    private static boolean matches(ForgeConfigSpec.ConfigValue<List<? extends String>> v, String id, List<String> def) {
+        List<? extends String> l;
+        try { l = v.get(); } catch (IllegalStateException e) { l = def; }
+        for (String k : l) if (!k.isEmpty() && id.contains(k)) return true;
+        return false;
+    }
+    public static boolean waterDragon(String id) { return matches(WATER_KW, id, List.of("water", "aqua", "tidal", "ocean", "hydro", "scald")); }
+    public static boolean fireDragon(String id)  { return matches(FIRE_KW, id, List.of("monstrous_nightmare", "zippleback", "deadly_nadder", "terrible_terror", "nightmare", "fire")); }
+    public static int slowFallSeconds() { try { return SLOW_FALL.get(); } catch (IllegalStateException e) { return 10; } }
+    public static boolean commandsNeedOp() { try { return CMD_OP.get(); } catch (IllegalStateException e) { return false; } }
 }

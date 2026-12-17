@@ -27,6 +27,8 @@ public final class Net {
         done = true;
         CH.registerMessage(0, Emote.class, Emote::write, Emote::new, Emote::handle);
         CH.registerMessage(1, Level.class, Level::write, Level::new, Level::handle);
+        CH.registerMessage(2, LedgerList.class, LedgerList::write, LedgerList::new, LedgerList::handle);
+        CH.registerMessage(3, OpenLedger.class, OpenLedger::write, OpenLedger::new, OpenLedger::handle);
     }
 
     public static void sendLevel(ServerPlayer p, int level) {
@@ -94,6 +96,37 @@ public final class Net {
         void handle(Supplier<NetworkEvent.Context> sup) {
             NetworkEvent.Context c = sup.get();
             c.enqueueWork(() -> ClientState.level = level);
+            c.setPacketHandled(true);
+        }
+    }
+
+    /** server -> client: the ledger contents; opens the screen */
+    public static class LedgerList {
+        final net.minecraft.nbt.CompoundTag data;
+        public LedgerList(net.minecraft.nbt.CompoundTag d) { this.data = d; }
+        public LedgerList(FriendlyByteBuf b) { this.data = b.readNbt(); }
+        void write(FriendlyByteBuf b) { b.writeNbt(data); }
+        void handle(Supplier<NetworkEvent.Context> sup) {
+            NetworkEvent.Context c = sup.get();
+            c.enqueueWork(() -> ClientHooks.openLedger(data));
+            c.setPacketHandled(true);
+        }
+    }
+
+    /** client -> server: open the ledger by hotkey (needs a Dragon Ledger in the inventory) */
+    public static class OpenLedger {
+        public OpenLedger() {}
+        public OpenLedger(FriendlyByteBuf b) {}
+        void write(FriendlyByteBuf b) {}
+        void handle(Supplier<NetworkEvent.Context> sup) {
+            NetworkEvent.Context c = sup.get();
+            c.enqueueWork(() -> {
+                ServerPlayer p = c.getSender();
+                if (p == null) return;
+                if (p.getAbilities().instabuild || p.getInventory().contains(new net.minecraft.world.item.ItemStack(ModItems.DRAGON_LEDGER.get())))
+                    Ledger.send(p);
+                else p.displayClientMessage(new net.minecraft.network.chat.TextComponent("You need a Dragon Ledger in your inventory."), true);
+            });
             c.setPacketHandled(true);
         }
     }

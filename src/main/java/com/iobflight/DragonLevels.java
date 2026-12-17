@@ -40,12 +40,21 @@ public class DragonLevels {
     private static final String TAG = "iobelytraflight";
     private static final UUID HP_ID = UUID.fromString("5d3c7f0e-6a1b-4f0a-9c55-2b1e8d7a4c11");
 
+    private static final ClassValue<Boolean> IOB_CHAIN = new ClassValue<>() {
+        @Override protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null; c = c.getSuperclass())
+                if (c.getName().equals("com.GACMD.isleofberk.entity.base.dragon.ADragonBase")) return Boolean.TRUE;
+            return Boolean.FALSE;
+        }
+    };
+
     // ------------------------------------------------------------------ data helpers
     /** An Isle of Berk entity (any), by registry namespace, so we don't need IoB on the compile classpath. */
     public static boolean isIoB(Entity e) {
         if (e == null) return false;
         ResourceLocation key = ForgeRegistries.ENTITIES.getKey(e.getType());
-        return key != null && "isleofberk".equals(key.getNamespace());
+        if (key != null && "isleofberk".equals(key.getNamespace())) return true;
+        return IOB_CHAIN.get(e.getClass());      // addon dragons that extend Isle of Berk's base class
     }
 
     /** A tamed Isle of Berk dragon. */
@@ -56,6 +65,8 @@ public class DragonLevels {
     public static int level(Entity e) {
         return Math.max(1, e.getPersistentData().getCompound(TAG).getInt("level"));
     }
+
+    public static int xpOf(Entity e) { return xp(e); }
 
     private static int xp(Entity e) {
         return e.getPersistentData().getCompound(TAG).getInt("xp");
@@ -141,6 +152,7 @@ public class DragonLevels {
 
     private static void onLevelUp(TamableAnimal d, int level) {
         applyStats(d);
+        Ledger.record(d);
         d.setHealth(d.getMaxHealth());
         boolean alpha = level >= FlightConfig.alphaLevel();
         if (d.level instanceof ServerLevel sl) {
@@ -204,6 +216,7 @@ public class DragonLevels {
     public static void onTick(LivingEvent.LivingUpdateEvent e) {
         if (!(e.getEntityLiving() instanceof TamableAnimal d) || d.level.isClientSide) return;
         if (!isDragon(d)) return;
+        if (d.tickCount % 200 == 7) Ledger.record(d);
         if (d.tickCount % 10 == 0 && d.getControllingPassenger() instanceof net.minecraft.server.level.ServerPlayer sp) Net.sendLevel(sp, level(d));
 
         if (d.tickCount % 6 == 0 && FlightConfig.alphaAura() && isAlpha(d) && d.level instanceof ServerLevel sl) {
@@ -233,7 +246,7 @@ public class DragonLevels {
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent e) {
         com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> root =
-                Commands.literal("iobflight").requires(src -> src.hasPermission(2));
+                Commands.literal("iobflight").requires(src -> !FlightConfig.commandsNeedOp() || src.hasPermission(2));
         root.then(Commands.literal("stats").executes(ctx -> {
             Player p = ctx.getSource().getPlayerOrException();
             Entity v = p.getVehicle();
