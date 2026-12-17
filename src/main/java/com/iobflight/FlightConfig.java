@@ -16,7 +16,8 @@ public class FlightConfig {
     private static final ForgeConfigSpec.DoubleValue STAT_STRENGTH;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXCLUDED, WATER_KW, FIRE_KW;
     private static final ForgeConfigSpec.IntValue SLOW_FALL, TRAIN_SEC, TRAIN_CAP, FORAGE_SEC, ABILITY_CD;
-    private static final ForgeConfigSpec.BooleanValue CMD_OP;
+    private static final ForgeConfigSpec.BooleanValue CMD_OP, HYBRID_ON;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> HYBRIDS;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -76,6 +77,13 @@ public class FlightConfig {
         FORAGE_SEC = b.comment("Seconds between forage finds.").defineInRange("forageSeconds", 120, 10, 100000);
         ABILITY_CD = b.comment("Ticks between species abilities.").defineInRange("abilityCooldownTicks", 300, 20, 100000);
         UNLOCK.put("ability", b.comment("Dragon level needed for the species ability.").defineInRange("abilityLevel", 12, 1, 200));
+        b.pop();
+        b.push("hybrids");
+        HYBRID_ON = b.comment("Allow cross-species hybrid breeding using the recipes below.").define("enabled", true);
+        HYBRIDS = b.comment("Recipes 'parentA+parentB=hybrid' using entity ids (without namespace). The hybrid's egg entity must be named '<hybrid>_egg'.",
+                        "A hybrid can also breed with either parent species: 50% hybrid egg, 50% parent egg. Hybrid x hybrid gives its own species.",
+                        "Night Fury + Light Fury is already handled by Isle of Berk itself.")
+                .defineList("recipes", List.of("night_fury+light_fury=night_light"), o -> o instanceof String);
         b.pop();
         b.push("effects");
         WATER_FX = b.comment("Ripples, wake lines and spray on the water when flying low.")
@@ -178,4 +186,6 @@ public class FlightConfig {
     public static int trainCap()     { try { return TRAIN_CAP.get(); } catch (IllegalStateException e) { return 15; } }
     public static int forageSeconds(){ try { return FORAGE_SEC.get(); } catch (IllegalStateException e) { return 120; } }
     public static int abilityCooldown(){ try { return ABILITY_CD.get(); } catch (IllegalStateException e) { return 300; } }
+    public static boolean hybridsEnabled() { try { return HYBRID_ON.get(); } catch (IllegalStateException e) { return true; } }
+    public static List<? extends String> hybridRecipes() { try { return HYBRIDS.get(); } catch (IllegalStateException e) { return List.of("night_fury+light_fury=night_light"); } }
 }
