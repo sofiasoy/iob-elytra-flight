@@ -1,0 +1,22 @@
+{
+  "parents": [
+    {
+      "collections": [
+        "hybrid_stalkingbloom"
+      ]
+    },
+    {
+      "collections": [
+        "hybrid_stalkingbloom"
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "collections": [
+        "hybrid_stalkingbloom"
+      ],
+      "weight": 100
+    }
+  ]
+}

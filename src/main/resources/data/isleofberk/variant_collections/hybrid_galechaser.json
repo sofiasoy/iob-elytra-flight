@@ -1,0 +1,29 @@
+{
+  "variant_lists": [
+    {
+      "dragon": "night_fury",
+      "variants": [
+        "arctic_nights",
+        "astronaut",
+        "clearsky",
+        "cloudy",
+        "cloudy_sunrise",
+        "cloudy_sunset",
+        "darkeststorm",
+        "dusk",
+        "hurricane",
+        "midnight",
+        "nightsky",
+        "pink_sky",
+        "rainbowdance",
+        "spacerace",
+        "starsent",
+        "stormysky",
+        "sunrise",
+        "sunset",
+        "thunderingsky",
+        "twilight"
+      ]
+    }
+  ]
+}

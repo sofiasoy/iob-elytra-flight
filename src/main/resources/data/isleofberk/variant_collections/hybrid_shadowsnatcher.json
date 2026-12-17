@@ -1,0 +1,30 @@
+{
+  "variant_lists": [
+    {
+      "dragon": "night_fury",
+      "variants": [
+        "basalt_protector",
+        "blood_clot",
+        "bloody_wither",
+        "bubbling_magic",
+        "crimson_dreams",
+        "drowned_curse",
+        "ecliptic_bones",
+        "enchanted_calls",
+        "flaming_bones",
+        "floating_lanterns",
+        "frosted_skies",
+        "golden_bones",
+        "graveyard",
+        "piglin_bane",
+        "shadowed_nights",
+        "soul_snatcher",
+        "stained_bones",
+        "warped_fighter",
+        "whispering_bones",
+        "withered",
+        "lullaby"
+      ]
+    }
+  ]
+}

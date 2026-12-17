@@ -1,0 +1,29 @@
+{
+  "variant_lists": [
+    {
+      "dragon": "night_fury",
+      "variants": [
+        "acrux",
+        "aurora_sh",
+        "blackwolf",
+        "brownwolf",
+        "crossfox",
+        "endfire",
+        "fox",
+        "foxhound",
+        "golden_cross",
+        "greywolf",
+        "marble",
+        "marshmallow",
+        "nature_guardian",
+        "piebald",
+        "redwolf",
+        "soulfire",
+        "starry_calico",
+        "titan",
+        "toasted",
+        "wildberry"
+      ]
+    }
+  ]
+}

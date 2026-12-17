@@ -1,0 +1,27 @@
+{
+  "variant_lists": [
+    {
+      "dragon": "light_fury",
+      "variants": [
+        "abyssalvoid",
+        "abyssdancer",
+        "bindingvoid",
+        "enddust",
+        "gilded_dance",
+        "gilded_song",
+        "hauntedsong",
+        "lost_luna",
+        "nulled",
+        "oblivious",
+        "primordialdust",
+        "primordialwaves",
+        "sacrificed_love",
+        "sacrificed_nature",
+        "sacrificed_space",
+        "void_spill",
+        "voidbath",
+        "voidsea"
+      ]
+    }
+  ]
+}

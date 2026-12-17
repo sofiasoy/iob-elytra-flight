@@ -1,0 +1,28 @@
+{
+  "variant_lists": [
+    {
+      "dragon": "night_fury",
+      "variants": [
+        "beach_sand",
+        "coralsands",
+        "deepsea_threat",
+        "dreamsea",
+        "kelp_forest",
+        "moonsand",
+        "mossy_waters",
+        "mythic_stars",
+        "obsidian_sand",
+        "piecrust_blueberry",
+        "piecrust_cherry",
+        "piecrust_glowberry",
+        "sandsteps",
+        "shark",
+        "sharkattack",
+        "starrysea",
+        "voidsand",
+        "whitesand",
+        "shimmeringsands"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "parents": [
+    {
+      "collections": [
+        "hybrid_voidwalker"
+      ]
+    },
+    {
+      "collections": [
+        "hybrid_voidwalker"
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "collections": [
+        "hybrid_voidwalker"
+      ],
+      "weight": 100
+    }
+  ]
+}

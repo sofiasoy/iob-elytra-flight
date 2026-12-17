@@ -1,0 +1,28 @@
+{
+  "parents": [
+    {
+      "collections": [
+        "hybrid_divinestepper"
+      ]
+    },
+    {
+      "collections": [
+        "hybrid_stalkingbloom"
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "collections": [
+        "hybrid_divinestepper"
+      ],
+      "weight": 50
+    },
+    {
+      "collections": [
+        "hybrid_stalkingbloom"
+      ],
+      "weight": 50
+    }
+  ]
+}

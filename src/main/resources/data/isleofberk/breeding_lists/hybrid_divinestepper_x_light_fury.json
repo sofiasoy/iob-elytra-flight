@@ -1,0 +1,28 @@
+{
+  "parents": [
+    {
+      "collections": [
+        "hybrid_divinestepper"
+      ]
+    },
+    {
+      "collections": [
+        "light_fury"
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "collections": [
+        "hybrid_divinestepper"
+      ],
+      "weight": 60
+    },
+    {
+      "collections": [
+        "light_fury_common"
+      ],
+      "weight": 40
+    }
+  ]
+}

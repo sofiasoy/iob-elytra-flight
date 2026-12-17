@@ -1,0 +1,28 @@
+{
+  "parents": [
+    {
+      "collections": [
+        "hybrid_seethinghowl"
+      ]
+    },
+    {
+      "collections": [
+        "night_fury"
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "collections": [
+        "hybrid_seethinghowl"
+      ],
+      "weight": 60
+    },
+    {
+      "collections": [
+        "night_fury_common"
+      ],
+      "weight": 40
+    }
+  ]
+}

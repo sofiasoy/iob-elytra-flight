@@ -1,0 +1,28 @@
+{
+  "variant_lists": [
+    {
+      "dragon": "night_fury",
+      "variants": [
+        "business_whale",
+        "charcoal",
+        "citrus_pop",
+        "cosmic_dust",
+        "defeated",
+        "false_death",
+        "golden_orca",
+        "hidden_stars",
+        "icy_shield",
+        "koi_stripes",
+        "lavender_ice",
+        "nova_threat",
+        "ocean_calls",
+        "ocean_dweller",
+        "overgrown_log",
+        "scarred_spark",
+        "shattered_alpha",
+        "void_prince",
+        "whale_song"
+      ]
+    }
+  ]
+}

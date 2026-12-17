@@ -1,0 +1,29 @@
+{
+  "variant_lists": [
+    {
+      "dragon": "light_fury",
+      "variants": [
+        "aether_forest",
+        "ancient_calls",
+        "ancient_sights",
+        "aster_thistle",
+        "coneflower_fields",
+        "dark_dreams",
+        "dark_oversight",
+        "desert_overgrowth",
+        "forest_blanket",
+        "haunted_blooms",
+        "haunted_light",
+        "lush_overgrowth",
+        "lush_sights",
+        "magical_forest",
+        "monochrome_dreams",
+        "pale_overgrowth",
+        "pale_sights",
+        "red_rose_twin",
+        "desert_sights",
+        "cyan_rose_twins"
+      ]
+    }
+  ]
+}

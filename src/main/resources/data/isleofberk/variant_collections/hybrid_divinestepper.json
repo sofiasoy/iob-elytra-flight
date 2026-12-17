@@ -1,0 +1,28 @@
+{
+  "variant_lists": [
+    {
+      "dragon": "light_fury",
+      "variants": [
+        "aether_steps",
+        "blessednight",
+        "candy_dots",
+        "city_lights",
+        "dark_angel",
+        "drowned_dreams",
+        "fruit_salad",
+        "golden_trance",
+        "hellfire",
+        "icy_angel",
+        "light_wing",
+        "ripplespawn",
+        "rosetinted",
+        "stained_marble",
+        "swirls",
+        "violet_songs",
+        "voidspawn",
+        "waterwatcher",
+        "enchanted_dreams"
+      ]
+    }
+  ]
+}

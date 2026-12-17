@@ -1,0 +1,28 @@
+{
+  "parents": [
+    {
+      "collections": [
+        "hybrid_seethinghowl"
+      ]
+    },
+    {
+      "collections": [
+        "hybrid_waverender"
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "collections": [
+        "hybrid_seethinghowl"
+      ],
+      "weight": 50
+    },
+    {
+      "collections": [
+        "hybrid_waverender"
+      ],
+      "weight": 50
+    }
+  ]
+}
