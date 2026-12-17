@@ -217,7 +217,7 @@ public final class DragonAbilities {
                 java.util.Random rnd = new java.util.Random();
                 for (int i = 0; i < 14; i++) {
                     net.minecraft.core.BlockPos bp = d.blockPosition().offset(rnd.nextInt(9) - 4, rnd.nextInt(3) - 2, rnd.nextInt(9) - 4);
-                    net.minecraft.world.item.BoneMealItem.applyBonemeal(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BONE_MEAL), sl, bp);
+                    net.minecraft.world.item.BoneMealItem.growCrop(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BONE_MEAL), sl, bp);
                 }
                 d.heal(6.0F);
                 for (LivingEntity t : hostiles(sl, d.position(), 9.0, d)) {
