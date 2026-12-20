@@ -94,7 +94,7 @@ public final class DragonPersonality {
             case "lazy" -> {
                 if (RNG.nextInt(18) == 0) {
                     sl.sendParticles(ParticleTypes.CLOUD, dx, dy + 0.4, dz, 8, 0.3, 0.2, 0.3, 0.02);
-                    sl.playSound(null, dx, dy, dz, SoundEvents.PANDA_YAWN, SoundSource.NEUTRAL, 1.0F, 0.6F);
+                    sl.playSound(null, dx, dy, dz, SoundEvents.FOX_SLEEP, SoundSource.NEUTRAL, 1.0F, 0.6F);
                 }
                 if (d.tickCount % 200 == 9 && d.getHealth() < d.getMaxHealth() && !d.isOnFire()) d.heal(1.0F);
             }
