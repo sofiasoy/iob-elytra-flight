@@ -11,4 +11,6 @@ public interface ManeuverDuck {
     float iobflight$loopDeg(float partial);
     /** Speed burst. Returns false while on cooldown / not flying. */
     boolean iobflight$startBoost();
+    int iobflight$boostCoolLeft();
+    int iobflight$boostCoolMax();
 }

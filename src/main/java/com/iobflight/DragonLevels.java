@@ -110,6 +110,7 @@ public class DragonLevels {
         if ("galechaser".equals(DragonVariants.group(d))) f *= 1.10;
         if ("swiftwing".equals(DragonGear.id(d))) f *= 1.15;
         if ("playful".equals(DragonPersonality.of(d))) f *= 1.05;
+        f *= DragonBond.speedFactor(d);
         return (int) Math.round(f * 1000.0);
     }
 
@@ -117,6 +118,7 @@ public class DragonLevels {
         return (1.0 + FlightConfig.dmgPerLevel() * (level(d) - 1) + (isAlpha(d) ? FlightConfig.alphaDmg() : 0.0))
                 * DragonGenes.factor(d, "fire")
                 * ("fangguard".equals(DragonGear.id(d)) ? 1.15 : 1.0)
+                * DragonBond.damageFactor(d)
                 * ("brave".equals(DragonPersonality.of(d)) ? 1.05 : "grumpy".equals(DragonPersonality.of(d)) ? 1.08 : 1.0)
                 * (DragonGenes.hasTrait(d, "berserker") && d instanceof LivingEntity le && le.getHealth() < le.getMaxHealth() * 0.5F ? 1.15 : 1.0);
     }
@@ -241,7 +243,8 @@ public class DragonLevels {
         if (d.tickCount % 200 == 7) Ledger.record(d);
         DragonTasks.tick(d);
         DragonPersonality.tick(d);
-        if (d.tickCount % 10 == 0 && d.getControllingPassenger() instanceof net.minecraft.server.level.ServerPlayer sp) Net.sendLevel(sp, level(d), speedMilli(d));
+        DragonBond.tick(d);
+        if (d.tickCount % 10 == 0 && d.getControllingPassenger() instanceof net.minecraft.server.level.ServerPlayer sp) Net.sendLevel(sp, d);
 
         if (d.tickCount % 6 == 0 && FlightConfig.alphaAura() && isAlpha(d) && d.level instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, d.getX(), d.getY() + d.getBbHeight() * 0.5, d.getZ(), 2,
@@ -295,7 +298,7 @@ public class DragonLevels {
                         g.putInt(gene, IntegerArgumentType.getInteger(ctx, "value"));
                         v.getPersistentData().put(DragonGenes.KEY, g);
                         applyStats((TamableAnimal) v);
-                        if (p instanceof net.minecraft.server.level.ServerPlayer sp2) Net.sendLevel(sp2, level(v), speedMilli(v));
+                        if (p instanceof net.minecraft.server.level.ServerPlayer sp2) Net.sendLevel(sp2, (TamableAnimal) v);
                         ctx.getSource().sendSuccess(new TextComponent(DragonGenes.describe(v)), false);
                         return 1;
                     }))));

@@ -171,7 +171,7 @@ public class DragonGenes {
         }
         for (String tr : traits(e)) sb.append('\n').append("Trait: ").append(traitLabel(tr));
         String pers = DragonPersonality.of(e);
-        if (!pers.isEmpty()) sb.append('\n').append("Personality: ").append(DragonPersonality.label(pers)).append(" (").append(DragonPersonality.blurb(pers)).append(')');
+        if (!pers.isEmpty()) sb.append('\n').append("Personality: ").append(DragonPersonality.label(pers)).append(" (").append(DragonPersonality.blurb(pers)).append(")  Bond: ").append(DragonBond.tierName(DragonBond.get(e))).append(' ').append(DragonBond.get(e)).append('%');
         String line = DragonVariants.group(e);
         if (!line.isEmpty()) sb.append('\n').append("Line: ").append(DragonVariants.groupLabel(line)).append(" - ").append(DragonVariants.abilityName(line)).append(" (").append(DragonVariants.passiveText(line)).append(')');
         String gear = DragonGear.id(e);

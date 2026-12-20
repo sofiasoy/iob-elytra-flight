@@ -32,8 +32,10 @@ public final class Net {
         CH.registerMessage(4, CallDragon.class, CallDragon::write, CallDragon::new, CallDragon::handle);
     }
 
-    public static void sendLevel(ServerPlayer p, int level, int speedMilli) {
-        CH.send(PacketDistributor.PLAYER.with(() -> p), new Level(level, speedMilli));
+    public static void sendLevel(ServerPlayer p, TamableAnimal d) {
+        long left = Math.max(0L, FlightConfig.abilityCooldown() - (d.level.getGameTime() - d.getPersistentData().getLong("iobflight_ability")));
+        CH.send(PacketDistributor.PLAYER.with(() -> p), new Level(DragonLevels.level(d), DragonLevels.speedMilli(d), DragonBond.get(d),
+                (int) left, FlightConfig.abilityCooldown(), DragonPersonality.of(d)));
     }
 
     /** client -> server: play emote 0 cheer, 1 roar, 2 wing flare */
@@ -98,13 +100,24 @@ public final class Net {
 
     /** server -> client: level of the dragon the player is riding */
     public static class Level {
-        final int level, speed;
-        public Level(int level, int speed) { this.level = level; this.speed = speed; }
-        public Level(FriendlyByteBuf b) { this.level = b.readVarInt(); this.speed = b.readVarInt(); }
-        void write(FriendlyByteBuf b) { b.writeVarInt(level); b.writeVarInt(speed); }
+        final int level, speed, bond, abLeft, abMax;
+        final String pers;
+        public Level(int level, int speed, int bond, int abLeft, int abMax, String pers) {
+            this.level = level; this.speed = speed; this.bond = bond; this.abLeft = abLeft; this.abMax = abMax; this.pers = pers;
+        }
+        public Level(FriendlyByteBuf b) {
+            this.level = b.readVarInt(); this.speed = b.readVarInt(); this.bond = b.readVarInt();
+            this.abLeft = b.readVarInt(); this.abMax = b.readVarInt(); this.pers = b.readUtf(32);
+        }
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(level); b.writeVarInt(speed); b.writeVarInt(bond); b.writeVarInt(abLeft); b.writeVarInt(abMax); b.writeUtf(pers, 32);
+        }
         void handle(Supplier<NetworkEvent.Context> sup) {
             NetworkEvent.Context c = sup.get();
-            c.enqueueWork(() -> { ClientState.level = level; ClientState.speedMilli = speed; });
+            c.enqueueWork(() -> {
+                ClientState.level = level; ClientState.speedMilli = speed; ClientState.bond = bond;
+                ClientState.abilityLeft = abLeft; ClientState.abilityMax = abMax; ClientState.personality = pers;
+            });
             c.setPacketHandled(true);
         }
     }

@@ -82,6 +82,13 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
         if (this.iobflight$manCool > 0) this.iobflight$manCool--;
         if (this.iobflight$boostCool > 0) this.iobflight$boostCool--;
         if (this.iobflight$man != 0) {
+            if (this.level.isClientSide) {   // wingtip trails while rolling / looping
+                double yr = Math.toRadians(this.getYRot());
+                double span = Math.max(1.0D, this.getBbWidth() * 1.3D);
+                for (int sd = -1; sd <= 1; sd += 2)
+                    this.level.addParticle(net.minecraft.core.particles.ParticleTypes.CLOUD,
+                            this.getX() - Math.cos(yr) * span * sd, this.getY() + this.getBbHeight() * 0.55D, this.getZ() - Math.sin(yr) * span * sd, 0.0D, 0.0D, 0.0D);
+            }
             this.iobflight$stepManeuver(rider);
             ci.cancel();
             return;
@@ -183,6 +190,22 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
         if (down && !up && v.y > -0.8D) v = v.add(0.0D, -FlightConfig.descend(), 0.0D);  // descend any time
         if (idle && speed < 0.3D) v = v.scale(0.92D);                                      // settle into a hover
 
+        if (FlightConfig.flightFeel()) {
+            if (thrust > 0.0F && this.iobflight$boost <= 0) {
+                // wing-beat: a small rhythmic lift, with a flap sound once per beat
+                int beat = this.tickCount % 14;
+                if (beat < 5) v = v.add(0.0D, 0.012D * Math.sin(beat * Math.PI / 5.0D), 0.0D);
+                if (beat == 0 && this.level.isClientSide) this.playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_FLAP, 0.35F, 1.2F);
+            }
+            float turn = Math.abs(dYaw);
+            if (turn > 6.0F && this.iobflight$boost <= 0 && !up) v = v.scale(1.0D - Math.min(0.012D, turn * 0.0006D));   // hard turns bleed speed
+            if (!down && v.y < -0.15D) {   // landing flare: ease the descent just above the ground
+                net.minecraft.core.BlockPos bp = this.blockPosition();
+                for (int i = 1; i <= 3; i++) {
+                    if (!this.level.getBlockState(bp.below(i)).isAir()) { v = new Vec3(v.x * 0.99D, v.y * 0.88D, v.z * 0.99D); break; }
+                }
+            }
+        }
         double s = v.length();
         if (s > max) v = v.scale(max / s);
 
@@ -229,6 +252,7 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
         this.iobflight$manH = h.normalize();
         this.iobflight$manV0 = dirV.scale(sp);
         this.iobflight$manSpeed = sp;
+        this.playSound(net.minecraft.sounds.SoundEvents.PHANTOM_SWOOP, 1.2F, kind == 2 ? 0.7F : 1.1F);
         this.iobflight$man = kind;
         this.iobflight$manDir = dir >= 0 ? 1 : -1;
         this.iobflight$manTick = 0;
@@ -245,8 +269,12 @@ public abstract class DragonFlightMixin extends TamableAnimal implements DragonD
         this.iobflight$boostAlpha = lvl >= FlightConfig.alphaLevel();
         this.iobflight$boostCool = Math.max(60, FlightConfig.boostCooldown() - lvl * 4);   // recharges faster
         this.playSound(net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.5F, 0.8F);
+        this.playSound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 0.6F, 1.6F);
         return true;
     }
+
+    @Override public int iobflight$boostCoolLeft() { return this.iobflight$boostCool; }
+    @Override public int iobflight$boostCoolMax() { return Math.max(60, FlightConfig.boostCooldown() - com.iobflight.ClientState.level * 4); }
 
     @Override public boolean iobflight$isManeuvering() { return this.iobflight$man != 0; }
 

@@ -16,7 +16,9 @@ public class FlightConfig {
     private static final ForgeConfigSpec.DoubleValue STAT_STRENGTH;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXCLUDED, WATER_KW, FIRE_KW;
     private static final ForgeConfigSpec.IntValue SLOW_FALL, TRAIN_SEC, TRAIN_CAP, FORAGE_SEC, ABILITY_CD;
-    private static final ForgeConfigSpec.BooleanValue CMD_OP, HYBRID_ON, LIFE_ON, BODY_ON;
+    private static final ForgeConfigSpec.BooleanValue CMD_OP, HYBRID_ON, LIFE_ON, BODY_ON, BOND_ON, HUD_ON, FEEL_ON;
+    private static final ForgeConfigSpec.EnumValue<Preset> PRESET;
+    public enum Preset { CUSTOM, LITE, FULL }
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> HYBRIDS;
 
     static {
@@ -88,6 +90,11 @@ public class FlightConfig {
         b.push("life");
         LIFE_ON = b.comment("Personalities and their idle behaviour (hops, yawns, nuzzles, roars...).").define("personalities", true);
         BODY_ON = b.comment("Client-side body motion: banking into turns, breathing, hover bob. Turn off if it looks wrong.").define("bodyMotion", true);
+        BOND_ON = b.comment("Bond between rider and dragon (grows by riding and feeding meat; small speed/damage bonuses).").define("bond", true);
+        HUD_ON = b.comment("Show the ride HUD (level, bond, boost and ability cooldowns) while mounted.").define("hud", true);
+        FEEL_ON = b.comment("Extra flight feel: wing-beat lift, speed loss in hard turns, landing flare.").define("flightFeel", true);
+        PRESET = b.comment("CUSTOM = use the toggles. LITE = switches off personalities, body motion, bond, flight feel and aerobatics. FULL = everything on.")
+                .defineEnum("preset", Preset.CUSTOM);
         b.pop();
         b.push("effects");
         WATER_FX = b.comment("Ripples, wake lines and spray on the water when flying low.")
@@ -168,7 +175,7 @@ public class FlightConfig {
     public static double aimAssist()    { return d(AIM_ASSIST, 5.0); }
     public static double aimRange()     { return d(AIM_RANGE, 128.0); }
 
-    public static boolean aeroEnabled() { try { return AERO_ON.get(); } catch (IllegalStateException e) { return true; } }
+    public static boolean aeroEnabled() { try { return pre(true, AERO_ON.get()); } catch (IllegalStateException e) { return true; } }
     public static int maneuverCooldown(){ try { return COOLDOWN.get(); } catch (IllegalStateException e) { return 20; } }
     public static boolean loopFlip()    { try { return LOOP_FLIP.get(); } catch (IllegalStateException e) { return false; } }
     public static int unlock(String id) {
@@ -192,6 +199,14 @@ public class FlightConfig {
     public static int abilityCooldown(){ try { return ABILITY_CD.get(); } catch (IllegalStateException e) { return 300; } }
     public static boolean hybridsEnabled() { try { return HYBRID_ON.get(); } catch (IllegalStateException e) { return true; } }
     public static List<? extends String> hybridRecipes() { try { return HYBRIDS.get(); } catch (IllegalStateException e) { return List.of("night_fury+light_fury=night_light"); } }
-    public static boolean lifeEnabled() { try { return LIFE_ON.get(); } catch (IllegalStateException e) { return true; } }
-    public static boolean bodyMotion()  { try { return BODY_ON.get(); } catch (IllegalStateException e) { return true; } }
+    public static boolean lifeEnabled() { try { return pre(true, LIFE_ON.get()); } catch (IllegalStateException e) { return true; } }
+    public static boolean bodyMotion()  { try { return pre(true, BODY_ON.get()); } catch (IllegalStateException e) { return true; } }
+    private static boolean pre(boolean dflt, boolean val) {
+        Preset p = preset();
+        return p == Preset.LITE ? false : p == Preset.FULL ? true : val;
+    }
+    public static Preset preset() { try { return PRESET.get(); } catch (IllegalStateException e) { return Preset.CUSTOM; } }
+    public static boolean bondEnabled() { try { return pre(true, BOND_ON.get()); } catch (IllegalStateException e) { return true; } }
+    public static boolean hud() { try { return HUD_ON.get(); } catch (IllegalStateException e) { return true; } }
+    public static boolean flightFeel() { try { return pre(true, FEEL_ON.get()); } catch (IllegalStateException e) { return true; } }
 }
