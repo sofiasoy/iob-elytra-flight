@@ -109,6 +109,7 @@ public class DragonLevels {
         if (DragonGenes.hasTrait(d, "gale")) f *= 1.10;
         if ("galechaser".equals(DragonVariants.group(d))) f *= 1.10;
         if ("swiftwing".equals(DragonGear.id(d))) f *= 1.15;
+        if ("playful".equals(DragonPersonality.of(d))) f *= 1.05;
         return (int) Math.round(f * 1000.0);
     }
 
@@ -116,6 +117,7 @@ public class DragonLevels {
         return (1.0 + FlightConfig.dmgPerLevel() * (level(d) - 1) + (isAlpha(d) ? FlightConfig.alphaDmg() : 0.0))
                 * DragonGenes.factor(d, "fire")
                 * ("fangguard".equals(DragonGear.id(d)) ? 1.15 : 1.0)
+                * ("brave".equals(DragonPersonality.of(d)) ? 1.05 : "grumpy".equals(DragonPersonality.of(d)) ? 1.08 : 1.0)
                 * (DragonGenes.hasTrait(d, "berserker") && d instanceof LivingEntity le && le.getHealth() < le.getMaxHealth() * 0.5F ? 1.15 : 1.0);
     }
 
@@ -124,7 +126,7 @@ public class DragonLevels {
         int max = FlightConfig.alphaLevel();
         int level = level(d);
         if (level >= max) return;
-        int gain = (int) Math.max(1L, Math.round(amount * FlightConfig.xpMult()));
+        int gain = (int) Math.max(1L, Math.round(amount * FlightConfig.xpMult() * ("curious".equals(DragonPersonality.of(d)) ? 1.10 : 1.0)));
         if (FlightConfig.xpMult() <= 0.0) return;
         int xp = xp(d) + gain;
         boolean leveled = false;
@@ -238,6 +240,7 @@ public class DragonLevels {
         if (!isDragon(d)) return;
         if (d.tickCount % 200 == 7) Ledger.record(d);
         DragonTasks.tick(d);
+        DragonPersonality.tick(d);
         if (d.tickCount % 10 == 0 && d.getControllingPassenger() instanceof net.minecraft.server.level.ServerPlayer sp) Net.sendLevel(sp, level(d), speedMilli(d));
 
         if (d.tickCount % 6 == 0 && FlightConfig.alphaAura() && isAlpha(d) && d.level instanceof ServerLevel sl) {

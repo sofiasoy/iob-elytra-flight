@@ -170,6 +170,8 @@ public class DragonGenes {
               .append("  (x").append(String.format("%.2f", factor(v))).append(')');
         }
         for (String tr : traits(e)) sb.append('\n').append("Trait: ").append(traitLabel(tr));
+        String pers = DragonPersonality.of(e);
+        if (!pers.isEmpty()) sb.append('\n').append("Personality: ").append(DragonPersonality.label(pers)).append(" (").append(DragonPersonality.blurb(pers)).append(')');
         String line = DragonVariants.group(e);
         if (!line.isEmpty()) sb.append('\n').append("Line: ").append(DragonVariants.groupLabel(line)).append(" - ").append(DragonVariants.abilityName(line)).append(" (").append(DragonVariants.passiveText(line)).append(')');
         String gear = DragonGear.id(e);

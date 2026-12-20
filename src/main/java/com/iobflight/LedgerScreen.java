@@ -124,6 +124,7 @@ public class LedgerScreen extends Screen {
             for (String x : e.getString("traits").split(",")) tr += (tr.isEmpty() ? "" : ", ") + DragonGenes.traitShort(x);
             this.font.draw(ps, "Traits: " + tr, l + 118, ty, 0xFFA0D0FF); ty += 11;
         }
+        if (!e.getString("personality").isEmpty()) { this.font.draw(ps, "Personality: " + DragonPersonality.label(e.getString("personality")), l + 118, ty, 0xFFFFD0A0); ty += 11; }
         if (!e.getString("line").isEmpty()) { this.font.draw(ps, "Line: " + DragonVariants.groupLabel(e.getString("line")) + " - " + DragonVariants.abilityName(e.getString("line")), l + 118, ty, 0xFFFFA0D0); ty += 11; }
         if (!e.getString("gear").isEmpty()) { this.font.draw(ps, "Gear: " + DragonGear.describe(e.getString("gear")).split(":")[0], l + 118, ty, 0xFFD0B0FF); ty += 11; }
         this.font.draw(ps, "Task: " + e.getString("task"), l + 118, ty, 0xFFB0E0B0); ty += 11;

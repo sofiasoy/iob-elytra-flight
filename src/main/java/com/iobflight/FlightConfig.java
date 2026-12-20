@@ -16,7 +16,7 @@ public class FlightConfig {
     private static final ForgeConfigSpec.DoubleValue STAT_STRENGTH;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXCLUDED, WATER_KW, FIRE_KW;
     private static final ForgeConfigSpec.IntValue SLOW_FALL, TRAIN_SEC, TRAIN_CAP, FORAGE_SEC, ABILITY_CD;
-    private static final ForgeConfigSpec.BooleanValue CMD_OP, HYBRID_ON;
+    private static final ForgeConfigSpec.BooleanValue CMD_OP, HYBRID_ON, LIFE_ON, BODY_ON;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> HYBRIDS;
 
     static {
@@ -84,6 +84,10 @@ public class FlightConfig {
                         "A hybrid can also breed with either parent species: 50% hybrid egg, 50% parent egg. Hybrid x hybrid gives its own species.",
                         "Night Fury + Light Fury is already handled by Isle of Berk itself.")
                 .defineList("recipes", List.of("night_fury+light_fury=night_light"), o -> o instanceof String);
+        b.pop();
+        b.push("life");
+        LIFE_ON = b.comment("Personalities and their idle behaviour (hops, yawns, nuzzles, roars...).").define("personalities", true);
+        BODY_ON = b.comment("Client-side body motion: banking into turns, breathing, hover bob. Turn off if it looks wrong.").define("bodyMotion", true);
         b.pop();
         b.push("effects");
         WATER_FX = b.comment("Ripples, wake lines and spray on the water when flying low.")
@@ -188,4 +192,6 @@ public class FlightConfig {
     public static int abilityCooldown(){ try { return ABILITY_CD.get(); } catch (IllegalStateException e) { return 300; } }
     public static boolean hybridsEnabled() { try { return HYBRID_ON.get(); } catch (IllegalStateException e) { return true; } }
     public static List<? extends String> hybridRecipes() { try { return HYBRIDS.get(); } catch (IllegalStateException e) { return List.of("night_fury+light_fury=night_light"); } }
+    public static boolean lifeEnabled() { try { return LIFE_ON.get(); } catch (IllegalStateException e) { return true; } }
+    public static boolean bodyMotion()  { try { return BODY_ON.get(); } catch (IllegalStateException e) { return true; } }
 }

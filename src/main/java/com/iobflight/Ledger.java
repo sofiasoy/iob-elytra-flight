@@ -65,6 +65,7 @@ public class Ledger extends SavedData {
         e.putString("traits", String.join(",", DragonGenes.traits(d)));
         e.putString("gear", DragonGear.id(d));
         e.putString("line", DragonVariants.group(d));
+        e.putString("personality", DragonPersonality.of(d));
         e.putString("task", DragonTasks.label(DragonTasks.task(d)));
         e.putString("parents", DragonGenes.get(d).getString("parents"));
         e.putInt("x", d.getBlockX());

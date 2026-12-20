@@ -1,5 +1,6 @@
 package com.iobflight.mixin;
 
+import com.iobflight.DragonLevels;
 import com.iobflight.FlightConfig;
 import com.iobflight.ManeuverDuck;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -16,16 +17,67 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ArrayDeque;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /** Draws barrel rolls / loops: rotates the dragon and its rider about the dragon's centre (client only, rider's screen). */
 @Mixin(value = EntityRenderDispatcher.class)
 public abstract class EntityRenderDispatcherMixin {
     private static final ArrayDeque<Boolean> iobflight$pushed = new ArrayDeque<>();
 
+    private static final Map<Entity, float[]> iobflight$bank = new WeakHashMap<>();
+
     private static Entity iobflight$dragonOf(Entity e) {
         if (e instanceof ManeuverDuck) return e;
         Entity v = e.getVehicle();
         return v instanceof ManeuverDuck ? v : null;
+    }
+
+    /** Banking into turns, hover bob and idle breathing. Purely visual, every viewer sees it. */
+    private static boolean iobflight$lively(Entity entity, double x, double y, double z, float pt, PoseStack ps) {
+        Entity dragon = entity;
+        if (!(dragon instanceof ManeuverDuck) && entity.getVehicle() instanceof ManeuverDuck) dragon = entity.getVehicle();
+        else if (entity.isPassenger()) return false;
+        if (!(dragon instanceof net.minecraft.world.entity.LivingEntity) || !DragonLevels.isIoB(dragon)) return false;
+        if (dragon.isInWater()) return false;
+        boolean self = dragon == entity;
+        float time = dragon.tickCount + pt;
+        boolean air = dragon instanceof ManeuverDuck && !dragon.isOnGround();
+        Vec3 mv = dragon.getDeltaMovement();
+        double hs = Math.sqrt(mv.x * mv.x + mv.z * mv.z);
+        float[] st = iobflight$bank.computeIfAbsent(dragon, k -> new float[]{0F, -1F});
+        if (self || st[1] != time) { // advance smoothing once per dragon per frame
+            float target = 0F;
+            if (air && hs > 0.12D) {
+                float yawRate = Mth.wrapDegrees(dragon.getYRot() - dragon.yRotO);
+                target = Mth.clamp(yawRate * 1.6F, -28F, 28F);
+            }
+            if (self) st[0] += (target - st[0]) * 0.12F;
+        }
+        double bob = 0D;
+        float breathe = 1F;
+        if (air) {
+            double amp = hs < 0.08D ? 0.07D : 0.025D;
+            double rate = hs < 0.08D ? 0.16D : 0.11D;
+            bob = Math.sin(time * rate) * amp;
+        } else if (self && !dragon.isVehicle()) {
+            breathe = 1F + 0.012F * (float) Math.sin(time * 0.12D);
+        }
+        float bank = st[0];
+        if (Math.abs(bank) < 0.3F && bob == 0D && breathe == 1F) return false;
+        // pivot = dragon centre in this entity's camera-relative space
+        Vec3 dp = dragon.getPosition(pt), ep = entity.getPosition(pt);
+        double px = x + (dp.x - ep.x), py = y + (dp.y - ep.y), pz = z + (dp.z - ep.z);
+        ps.pushPose();
+        ps.translate(0D, bob, 0D);
+        ps.translate(px, py + dragon.getBbHeight() * 0.5D, pz);
+        if (Math.abs(bank) >= 0.3F) {
+            double yr = Math.toRadians(Mth.rotLerp(pt, dragon.yRotO, dragon.getYRot()));
+            ps.mulPose(new Quaternion(new Vector3f((float) -Math.sin(yr), 0F, (float) Math.cos(yr)), bank, true));
+        }
+        if (breathe != 1F) ps.scale(1F, breathe, 1F);
+        ps.translate(-px, -(py + dragon.getBbHeight() * 0.5D), -pz);
+        return true;
     }
 
     @Inject(method = "m_114384_", at = @At("HEAD"), remap = false, require = 0)
@@ -56,6 +108,7 @@ public abstract class EntityRenderDispatcherMixin {
                     did = true;
                 }
             }
+            if (!did && FlightConfig.bodyMotion()) did = iobflight$lively(entity, x, y, z, pt, ps);
         } catch (Throwable t) {
             did = false;
         }
